@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Src\Archive\Infrastructure\Content;
+
+use InvalidArgumentException;
+use Src\Archive\Application\Exception\ContentSourceException;
+use Src\Archive\Application\Port\ContentSourceReader;
+use Src\Archive\Application\ProfileContentBundle;
+use Src\Archive\Domain\AuthorProfile\AuthorProfile;
+use Src\Archive\Domain\AuthorProfile\CareerStat;
+use Src\Archive\Domain\AuthorProfile\CuratedQuote;
+use Src\Archive\Domain\AuthorProfile\PortraitImage;
+use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Domain\Text\HtmlPlainTextExtractor;
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
+
+final readonly class YamlContentSourceReader implements ContentSourceReader
+{
+    private const PROFILE_FILENAME = 'profile.yaml';
+
+    public function readProfileContent(string $directory): ProfileContentBundle
+    {
+        $path = rtrim($directory, '/\\').DIRECTORY_SEPARATOR.self::PROFILE_FILENAME;
+
+        if (! is_file($path)) {
+            throw new ContentSourceException(sprintf('Content file not found: %s', $path));
+        }
+
+        try {
+            $parsed = Yaml::parseFile($path);
+        } catch (ParseException $exception) {
+            throw new ContentSourceException(
+                sprintf('Failed to parse YAML file %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+
+        if (! is_array($parsed)) {
+            throw new ContentSourceException(sprintf('Expected a YAML mapping in %s.', $path));
+        }
+
+        try {
+            $authorData = $this->requireArray($parsed, 'author_profile');
+            $policyData = $this->requireArray($parsed, 'privacy_policy');
+
+            return new ProfileContentBundle(
+                authorProfile: $this->buildAuthorProfile($authorData),
+                privacyPolicy: $this->buildPrivacyPolicy($policyData),
+            );
+        } catch (InvalidArgumentException $exception) {
+            throw new ContentSourceException(
+                sprintf('Invalid profile content in %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $data
+     */
+    private function buildAuthorProfile(array $data): AuthorProfile
+    {
+        $portraitData = $this->requireArray($data, 'portrait');
+        $rawParagraphs = $this->requireArray($data, 'biography_paragraphs');
+        $rawQuotes = $this->requireArray($data, 'curated_quotes');
+        $rawStats = $this->requireArray($data, 'career_stats');
+
+        $paragraphs = [];
+        foreach ($rawParagraphs as $index => $paragraph) {
+            if (! is_string($paragraph)) {
+                throw new ContentSourceException(sprintf('author_profile.biography_paragraphs[%s] must be a string.', (string) $index));
+            }
+            $paragraphs[] = $paragraph;
+        }
+
+        $quotes = [];
+        foreach ($rawQuotes as $index => $quote) {
+            if (! is_string($quote)) {
+                throw new ContentSourceException(sprintf('author_profile.curated_quotes[%s] must be a string.', (string) $index));
+            }
+            $quotes[] = new CuratedQuote($quote);
+        }
+
+        $stats = [];
+        foreach ($rawStats as $index => $stat) {
+            if (! is_array($stat)) {
+                throw new ContentSourceException(sprintf('author_profile.career_stats[%s] must be a mapping.', (string) $index));
+            }
+
+            $stats[] = new CareerStat(
+                label: $this->requireString($stat, 'label'),
+                value: $this->requireInt($stat, 'value'),
+                icon: $this->requireString($stat, 'icon'),
+            );
+        }
+
+        return new AuthorProfile(
+            fullName: $this->requireString($data, 'full_name'),
+            heroTitle: $this->requireString($data, 'hero_title'),
+            heroSubtitle: $this->requireString($data, 'hero_subtitle'),
+            birthDate: $this->requireString($data, 'birth_date'),
+            socialStatus: $this->requireString($data, 'social_status'),
+            biographyParagraphs: $paragraphs,
+            portrait: new PortraitImage(
+                fallbackPath: $this->requireString($portraitData, 'fallback'),
+                webpPath: $this->requireString($portraitData, 'webp'),
+                alt: $this->requireString($portraitData, 'alt'),
+            ),
+            curatedQuotes: $quotes,
+            careerStats: $stats,
+        );
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $data
+     */
+    private function buildPrivacyPolicy(array $data): PrivacyPolicy
+    {
+        $bodyHtml = $this->requireString($data, 'body_html');
+        $plainText = isset($data['plain_text']) && is_string($data['plain_text']) && trim($data['plain_text']) !== ''
+            ? $data['plain_text']
+            : HtmlPlainTextExtractor::extract($bodyHtml);
+
+        return new PrivacyPolicy(
+            title: $this->requireString($data, 'title'),
+            subtitle: $this->requireString($data, 'subtitle'),
+            description: $this->requireString($data, 'description'),
+            bodyHtml: $bodyHtml,
+            plainText: $plainText,
+        );
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $source
+     * @return array<mixed, mixed>
+     */
+    private function requireArray(array $source, string $key): array
+    {
+        if (! isset($source[$key]) || ! is_array($source[$key])) {
+            throw new ContentSourceException(sprintf('Expected mapping or list at key "%s".', $key));
+        }
+
+        return $source[$key];
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $source
+     */
+    private function requireString(array $source, string $key): string
+    {
+        if (! isset($source[$key]) || ! is_string($source[$key])) {
+            throw new ContentSourceException(sprintf('Expected string at key "%s".', $key));
+        }
+
+        return $source[$key];
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $source
+     */
+    private function requireInt(array $source, string $key): int
+    {
+        if (! isset($source[$key]) || ! is_int($source[$key])) {
+            throw new ContentSourceException(sprintf('Expected integer at key "%s".', $key));
+        }
+
+        return $source[$key];
+    }
+}

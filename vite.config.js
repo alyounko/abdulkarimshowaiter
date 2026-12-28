@@ -6,9 +6,12 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
-                'resources/js/app.js',
+                'resources/css/about.css',
                 'resources/css/contact.css',
+                'resources/css/privacy.css',
+                'resources/js/app.js',
                 'resources/js/contact.js',
+                'resources/js/privacy.js',
             ],
             refresh: true,
         }),

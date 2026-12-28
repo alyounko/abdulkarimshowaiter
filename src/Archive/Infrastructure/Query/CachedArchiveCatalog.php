@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Src\Archive\Infrastructure\Query;
+
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\AuthorProfileView;
+use Src\Archive\Application\Port\ArchiveCacheInvalidator;
+use Src\Archive\Application\PrivacyPolicyView;
+
+final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, ArchiveCatalog
+{
+    public const VERSION_KEY = 'archive.cache_version';
+
+    // Bump when a cached view DTO changes shape, so a deploy never reads stale serialized objects.
+    private const CACHE_SCHEMA = 1;
+
+    private const NOT_FOUND_SENTINEL = '__NOT_FOUND__';
+
+    private const TTL_SECONDS = 3600;
+
+    public function __construct(
+        private ArchiveCatalog $inner,
+        private CacheRepository $cache,
+    ) {}
+
+    public function authorProfile(): ?AuthorProfileView
+    {
+        $cached = $this->cache->remember(
+            $this->versionedKey('author_profile'),
+            self::TTL_SECONDS,
+            fn (): AuthorProfileView|string => $this->inner->authorProfile() ?? self::NOT_FOUND_SENTINEL,
+        );
+
+        return $cached instanceof AuthorProfileView ? $cached : null;
+    }
+
+    public function privacyPolicy(): ?PrivacyPolicyView
+    {
+        $cached = $this->cache->remember(
+            $this->versionedKey('privacy_policy'),
+            self::TTL_SECONDS,
+            fn (): PrivacyPolicyView|string => $this->inner->privacyPolicy() ?? self::NOT_FOUND_SENTINEL,
+        );
+
+        return $cached instanceof PrivacyPolicyView ? $cached : null;
+    }
+
+    public function invalidate(): void
+    {
+        // Bump a single monotonic version key so invalidation works without cache tags across database/array stores.
+        $current = $this->currentVersion();
+        $this->cache->forever(self::VERSION_KEY, $current + 1);
+    }
+
+    private function versionedKey(string $suffix): string
+    {
+        return sprintf('archive.s%d.v%d.%s', self::CACHE_SCHEMA, $this->currentVersion(), $suffix);
+    }
+
+    private function currentVersion(): int
+    {
+        $raw = $this->cache->get(self::VERSION_KEY, 1);
+
+        return is_int($raw) && $raw >= 1 ? $raw : 1;
+    }
+}

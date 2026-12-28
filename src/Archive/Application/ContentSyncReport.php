@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Src\Archive\Application;
+
+final readonly class ContentSyncReport
+{
+    public function __construct(
+        public bool $authorProfileSynced,
+        public bool $privacyPolicySynced,
+        public string $sourceDirectory,
+    ) {}
+}
