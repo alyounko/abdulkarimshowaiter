@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Src\Archive\Infrastructure\Query;
+
+use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\AuthorProfileView;
+use Src\Archive\Application\CareerStatView;
+use Src\Archive\Application\PrivacyPolicyView;
+use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
+
+final readonly class EloquentArchiveCatalog implements ArchiveCatalog
+{
+    public function authorProfile(): ?AuthorProfileView
+    {
+        $record = AuthorProfileRecord::query()
+            ->where('key', AuthorProfileRecord::PRIMARY_KEY)
+            ->first();
+
+        if (! $record instanceof AuthorProfileRecord) {
+            return null;
+        }
+
+        $stats = array_values(array_map(
+            static fn (array $stat): CareerStatView => new CareerStatView(
+                label: (string) $stat['label'],
+                value: (int) $stat['value'],
+                icon: (string) $stat['icon'],
+            ),
+            $record->career_stats,
+        ));
+
+        return new AuthorProfileView(
+            fullName: $record->full_name,
+            heroTitle: $record->hero_title,
+            heroSubtitle: $record->hero_subtitle,
+            birthDate: $record->birth_date,
+            socialStatus: $record->social_status,
+            biographyParagraphs: array_values($record->biography_paragraphs),
+            portraitFallbackPath: $record->portrait_fallback_path,
+            portraitWebpPath: $record->portrait_webp_path,
+            portraitAlt: $record->portrait_alt,
+            curatedQuotes: array_values($record->curated_quotes),
+            careerStats: $stats,
+        );
+    }
+
+    public function privacyPolicy(): ?PrivacyPolicyView
+    {
+        $record = PrivacyPolicyRecord::query()
+            ->where('key', PrivacyPolicyRecord::PRIMARY_KEY)
+            ->first();
+
+        if (! $record instanceof PrivacyPolicyRecord) {
+            return null;
+        }
+
+        return new PrivacyPolicyView(
+            title: $record->title,
+            subtitle: $record->subtitle,
+            description: $record->description,
+            bodyHtml: $record->body_html,
+            plainText: $record->plain_text,
+        );
+    }
+}

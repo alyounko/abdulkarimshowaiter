@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Src\Archive\Infrastructure\Persistence;
+
+use Illuminate\Support\Facades\DB;
+use Src\Archive\Application\Port\ArchiveContentWriter;
+use Src\Archive\Domain\AuthorProfile\AuthorProfile;
+use Src\Archive\Domain\AuthorProfile\CareerStat;
+use Src\Archive\Domain\AuthorProfile\CuratedQuote;
+use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
+
+final readonly class EloquentArchiveContentWriter implements ArchiveContentWriter
+{
+    public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+    {
+        DB::transaction(static function () use ($authorProfile, $privacyPolicy): void {
+            AuthorProfileRecord::query()->updateOrCreate(
+                ['key' => AuthorProfileRecord::PRIMARY_KEY],
+                [
+                    'full_name' => $authorProfile->fullName,
+                    'hero_title' => $authorProfile->heroTitle,
+                    'hero_subtitle' => $authorProfile->heroSubtitle,
+                    'birth_date' => $authorProfile->birthDate,
+                    'social_status' => $authorProfile->socialStatus,
+                    'biography_paragraphs' => $authorProfile->biographyParagraphs,
+                    'portrait_fallback_path' => $authorProfile->portrait->fallbackPath,
+                    'portrait_webp_path' => $authorProfile->portrait->webpPath,
+                    'portrait_alt' => $authorProfile->portrait->alt,
+                    'curated_quotes' => array_map(
+                        static fn (CuratedQuote $quote): string => $quote->text,
+                        $authorProfile->curatedQuotes,
+                    ),
+                    'career_stats' => array_map(
+                        static fn (CareerStat $stat): array => [
+                            'label' => $stat->label,
+                            'value' => $stat->value,
+                            'icon' => $stat->icon,
+                        ],
+                        $authorProfile->careerStats,
+                    ),
+                ],
+            );
+
+            PrivacyPolicyRecord::query()->updateOrCreate(
+                ['key' => PrivacyPolicyRecord::PRIMARY_KEY],
+                [
+                    'title' => $privacyPolicy->title,
+                    'subtitle' => $privacyPolicy->subtitle,
+                    'description' => $privacyPolicy->description,
+                    'body_html' => $privacyPolicy->bodyHtml,
+                    'plain_text' => $privacyPolicy->plainText,
+                ],
+            );
+        });
+    }
+}
