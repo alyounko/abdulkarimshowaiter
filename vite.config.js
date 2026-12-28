@@ -7,6 +7,8 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                'resources/css/contact.css',
+                'resources/js/contact.js',
             ],
             refresh: true,
         }),
