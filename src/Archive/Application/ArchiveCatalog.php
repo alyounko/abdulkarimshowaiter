@@ -9,4 +9,16 @@ interface ArchiveCatalog
     public function authorProfile(): ?AuthorProfileView;
 
     public function privacyPolicy(): ?PrivacyPolicyView;
+
+    /**
+     * @return list<PublicationView>
+     */
+    public function books(): array;
+
+    /**
+     * @return list<PublicationView>
+     */
+    public function diwans(): array;
+
+    public function publicationBySlug(string $slug): ?PublicationView;
 }

@@ -13,13 +13,19 @@ use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Domain\Publication\CoverImage;
+use Src\Archive\Domain\Publication\Publication;
+use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Domain\Text\HtmlPlainTextExtractor;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use ValueError;
 
 final readonly class YamlContentSourceReader implements ContentSourceReader
 {
     private const PROFILE_FILENAME = 'profile.yaml';
+
+    private const PUBLICATIONS_FILENAME = 'publications.yaml';
 
     public function readProfileContent(string $directory): ProfileContentBundle
     {
@@ -56,6 +62,85 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
                 previous: $exception,
             );
         }
+    }
+
+    public function readPublications(string $directory): ?array
+    {
+        $path = rtrim($directory, '/\\').DIRECTORY_SEPARATOR.self::PUBLICATIONS_FILENAME;
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        try {
+            $parsed = Yaml::parseFile($path);
+        } catch (ParseException $exception) {
+            throw new ContentSourceException(
+                sprintf('Failed to parse YAML file %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+
+        if (! is_array($parsed)) {
+            throw new ContentSourceException(sprintf('Expected a YAML mapping in %s.', $path));
+        }
+
+        try {
+            $rawPublications = $this->requireArray($parsed, 'publications');
+            $publications = [];
+            $seenSlugs = [];
+
+            foreach ($rawPublications as $index => $entry) {
+                if (! is_array($entry)) {
+                    throw new ContentSourceException(sprintf('publications[%s] must be a mapping.', (string) $index));
+                }
+
+                $publication = $this->buildPublication($entry);
+                if (isset($seenSlugs[$publication->slug])) {
+                    throw new ContentSourceException(sprintf('Duplicate publication slug "%s" in %s.', $publication->slug, $path));
+                }
+                $seenSlugs[$publication->slug] = true;
+                $publications[] = $publication;
+            }
+
+            return $publications;
+        } catch (InvalidArgumentException|ValueError $exception) {
+            throw new ContentSourceException(
+                sprintf('Invalid publications content in %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $data
+     */
+    private function buildPublication(array $data): Publication
+    {
+        $coverData = $this->requireArray($data, 'cover');
+        $legacyPdfPath = null;
+        if (array_key_exists('legacy_pdf_path', $data) && $data['legacy_pdf_path'] !== null) {
+            if (! is_string($data['legacy_pdf_path'])) {
+                throw new ContentSourceException('Expected string or null at key "legacy_pdf_path".');
+            }
+            $legacyPdfPath = $data['legacy_pdf_path'];
+        }
+
+        return new Publication(
+            slug: $this->requireString($data, 'slug'),
+            type: PublicationType::from($this->requireString($data, 'type')),
+            title: $this->requireString($data, 'title'),
+            cover: new CoverImage(
+                fallbackPath: $this->requireString($coverData, 'path'),
+                webpPath: $this->requireString($coverData, 'webp'),
+                width: $this->requireInt($coverData, 'width'),
+                height: $this->requireInt($coverData, 'height'),
+            ),
+            pdfPath: $this->requireString($data, 'pdf_path'),
+            pdfSizeBytes: $this->requireInt($data, 'pdf_size_bytes'),
+            legacyPdfPath: $legacyPdfPath,
+            sortOrder: $this->requireInt($data, 'sort_order'),
+        );
     }
 
     /**

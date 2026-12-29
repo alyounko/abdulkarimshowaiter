@@ -1,0 +1,104 @@
+publications:
+  - slug: 'mahrajan-al-huruf'
+    type: 'book'
+    title: 'مهرجان الحروف'
+    cover:
+      path: '/media/publications/mahrajan-al-huruf-cover.png'
+      webp: '/media/publications/mahrajan-al-huruf-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/mahrajan-al-huruf.pdf'
+    pdf_size_bytes: 1762864
+    legacy_pdf_path: '2025/02/d8b1d988d8a7d98ad8a9-d985d987d8b1d8acd8a7d986-d8a7d984d8add8b1d988d981.pdf'
+    sort_order: 1
+
+  - slug: 'shir-al-hallaj-wa-falsafatuhu'
+    type: 'book'
+    title: 'شعر الحلاج وفلسفته'
+    cover:
+      path: '/media/publications/shir-al-hallaj-wa-falsafatuhu-cover.png'
+      webp: '/media/publications/shir-al-hallaj-wa-falsafatuhu-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/shir-al-hallaj-wa-falsafatuhu.pdf'
+    pdf_size_bytes: 2929656
+    legacy_pdf_path: '2025/02/d982d8b1d8a7d8a1d8a9-d8acd8afd98ad8afd8a9-d981d98a-d8b4d8b9d980d980d980d980d980d980d8b1-d8a7d984d8add980d980d980d980d980d984d8a7d8ac-d988d981d984d8b3d981d8aad987.pdf'
+    sort_order: 2
+
+  - slug: 'al-arad-wa-al-alamat-al-tibbiyah'
+    type: 'book'
+    title: 'الأعراض والعلامات الطبية - كتاب طبي'
+    cover:
+      path: '/media/publications/al-arad-wa-al-alamat-al-tibbiyah-cover.png'
+      webp: '/media/publications/al-arad-wa-al-alamat-al-tibbiyah-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/al-arad-wa-al-alamat-al-tibbiyah.pdf'
+    pdf_size_bytes: 3753402
+    legacy_pdf_path: '2025/02/d8a7d984d8a3d8b9d8b1d8a7d8b6-d988d8a7d984d8b9d984d8a7d985d8a7d8aa-.pdf'
+    sort_order: 3
+
+  - slug: 'hilal-al-ghurbah'
+    type: 'diwan'
+    title: 'ديوان هلال الغربة'
+    cover:
+      path: '/media/publications/hilal-al-ghurbah-cover.png'
+      webp: '/media/publications/hilal-al-ghurbah-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/hilal-al-ghurbah.pdf'
+    pdf_size_bytes: 2360579
+    legacy_pdf_path: '2025/02/d987d984d8a7d984-d8a7d984d8bad8b1d8a8d8a9.pdf'
+    sort_order: 1
+
+  - slug: 'rahil-fi-abad-al-abjadiyah'
+    type: 'diwan'
+    title: 'ديوان رحيل في أبعاد الأبجدية'
+    cover:
+      path: '/media/publications/rahil-fi-abad-al-abjadiyah-cover.png'
+      webp: '/media/publications/rahil-fi-abad-al-abjadiyah-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/rahil-fi-abad-al-abjadiyah.pdf'
+    pdf_size_bytes: 1496109
+    legacy_pdf_path: '2025/02/d8b1d8add98ad984-d981d98a-d8a3d8a8d8b9d8a7d8af-d8a7d984d8a3d8a8d8acd8afd98ad8a9.pdf'
+    sort_order: 2
+
+  - slug: 'dairat-al-milh'
+    type: 'diwan'
+    title: 'ديوان دائرة الملح'
+    cover:
+      path: '/media/publications/dairat-al-milh-cover.png'
+      webp: '/media/publications/dairat-al-milh-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/dairat-al-milh.pdf'
+    pdf_size_bytes: 1360538
+    legacy_pdf_path: '2025/02/d8afd8a7d8a6d8b1d8a9-d8a7d984d985d984d8ad.pdf'
+    sort_order: 3
+
+  - slug: 'atbaq-shiriyah'
+    type: 'diwan'
+    title: 'ديوان أطباق شعرية'
+    cover:
+      path: '/media/publications/atbaq-shiriyah-cover.png'
+      webp: '/media/publications/atbaq-shiriyah-cover.webp'
+      width: 752
+      height: 1080
+    pdf_path: '/media/publications/atbaq-shiriyah.pdf'
+    pdf_size_bytes: 1765542
+    legacy_pdf_path: '2025/02/d8a3d8b7d8a8d8a7d982-d8b4d8b9d8b1d98ad8a9.pdf'
+    sort_order: 4
+
+  - slug: 'hiwariyah-shiriyah'
+    type: 'diwan'
+    title: 'حوارية شعرية'
+    cover:
+      path: '/media/publications/hiwariyah-shiriyah-cover.jpg'
+      webp: '/media/publications/hiwariyah-shiriyah-cover.webp'
+      width: 560
+      height: 420
+    pdf_path: '/media/publications/hiwariyah-shiriyah.pdf'
+    pdf_size_bytes: 503486
+    legacy_pdf_path: '2025/02/d8add988d8a7d8b1d98ad8a9_d8b4d8b9d8b1d98ad8a9.pdf'
+    sort_order: 5

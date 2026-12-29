@@ -8,11 +8,15 @@ use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Application\Port\ContentSourceReader;
 use Src\Archive\Application\ProfileContentBundle;
+use Src\Archive\Application\PublicationView;
 use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Domain\Publication\CoverImage;
+use Src\Archive\Domain\Publication\Publication;
+use Src\Archive\Domain\Publication\PublicationType;
 
 function makeSampleProfileBundle(): ProfileContentBundle
 {
@@ -43,17 +47,60 @@ function makeSampleProfileBundle(): ProfileContentBundle
     return new ProfileContentBundle($author, $policy);
 }
 
-it('reads profile content, upserts it, and invalidates the catalog cache', function (): void {
+/** @return list<Publication> */
+function makeSamplePublications(): array
+{
+    return [
+        new Publication(
+            slug: 'mahrajan-al-huruf',
+            type: PublicationType::Book,
+            title: 'مهرجان الحروف',
+            cover: new CoverImage(
+                fallbackPath: '/media/publications/mahrajan-al-huruf-cover.png',
+                webpPath: '/media/publications/mahrajan-al-huruf-cover.webp',
+                width: 752,
+                height: 1080,
+            ),
+            pdfPath: '/media/publications/mahrajan-al-huruf.pdf',
+            pdfSizeBytes: 1762864,
+            legacyPdfPath: '2025/02/d8b1d988d8a7d98ad8a9-d985d987d8b1d8acd8a7d986-d8a7d984d8add8b1d988d981.pdf',
+            sortOrder: 1,
+        ),
+        new Publication(
+            slug: 'hiwariyah-shiriyah',
+            type: PublicationType::Diwan,
+            title: 'حوارية شعرية',
+            cover: new CoverImage(
+                fallbackPath: '/media/publications/hiwariyah-shiriyah-cover.jpg',
+                webpPath: '/media/publications/hiwariyah-shiriyah-cover.webp',
+                width: 560,
+                height: 420,
+            ),
+            pdfPath: '/media/publications/hiwariyah-shiriyah.pdf',
+            pdfSizeBytes: 503486,
+            legacyPdfPath: '2025/02/d8add988d8a7d8b1d98ad8a9_d8b4d8b9d8b1d98ad8a9.pdf',
+            sortOrder: 5,
+        ),
+    ];
+}
+
+it('reads profile content and publications, upserts them, and invalidates the catalog cache', function (): void {
     $bundle = makeSampleProfileBundle();
+    $publications = makeSamplePublications();
     $readDirectories = [];
     $written = [];
+    $writtenPublications = [];
     $invalidations = 0;
 
-    $reader = new class($bundle, $readDirectories) implements ContentSourceReader
+    $reader = new class($bundle, $publications, $readDirectories) implements ContentSourceReader
     {
-        /** @param list<string> $readDirectories */
+        /**
+         * @param  list<Publication>  $publications
+         * @param  list<string>  $readDirectories
+         */
         public function __construct(
             private readonly ProfileContentBundle $bundle,
+            private readonly array $publications,
             public array &$readDirectories,
         ) {}
 
@@ -63,16 +110,32 @@ it('reads profile content, upserts it, and invalidates the catalog cache', funct
 
             return $this->bundle;
         }
+
+        public function readPublications(string $directory): ?array
+        {
+            return $this->publications;
+        }
     };
 
-    $writer = new class($written) implements ArchiveContentWriter
+    $writer = new class($written, $writtenPublications) implements ArchiveContentWriter
     {
-        /** @param list<array{author: AuthorProfile, policy: PrivacyPolicy}> $written */
-        public function __construct(public array &$written) {}
+        /**
+         * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $written
+         * @param  list<list<Publication>>  $writtenPublications
+         */
+        public function __construct(
+            public array &$written,
+            public array &$writtenPublications,
+        ) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
         {
             $this->written[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
+        }
+
+        public function upsertPublications(array $publications): void
+        {
+            $this->writtenPublications[] = $publications;
         }
     };
 
@@ -92,17 +155,21 @@ it('reads profile content, upserts it, and invalidates the catalog cache', funct
 
     expect($report->authorProfileSynced)->toBeTrue()
         ->and($report->privacyPolicySynced)->toBeTrue()
+        ->and($report->publicationsSynced)->toBe(2)
         ->and($report->sourceDirectory)->toBe('/archive/content')
         ->and($readDirectories)->toBe(['/archive/content'])
         ->and($written)->toHaveCount(1)
         ->and($written[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
         ->and($written[0]['policy']->title)->toBe('سياسة الخصوصية')
+        ->and($writtenPublications)->toHaveCount(1)
+        ->and($writtenPublications[0])->toHaveCount(2)
         ->and($invalidations)->toBe(1);
 });
 
-it('accepts an explicit directory override when syncing', function (): void {
+it('accepts an explicit directory override and skips publications upsert when publications source is absent', function (): void {
     $bundle = makeSampleProfileBundle();
     $readDirectories = [];
+    $publicationWrites = 0;
 
     $reader = new class($bundle, $readDirectories) implements ContentSourceReader
     {
@@ -118,11 +185,23 @@ it('accepts an explicit directory override when syncing', function (): void {
 
             return $this->bundle;
         }
+
+        public function readPublications(string $directory): ?array
+        {
+            return null;
+        }
     };
 
-    $writer = new class implements ArchiveContentWriter
+    $writer = new class($publicationWrites) implements ArchiveContentWriter
     {
+        public function __construct(public int &$publicationWrites) {}
+
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void {}
+
+        public function upsertPublications(array $publications): void
+        {
+            $this->publicationWrites++;
+        }
     };
 
     $invalidator = new class implements ArchiveCacheInvalidator
@@ -135,10 +214,12 @@ it('accepts an explicit directory override when syncing', function (): void {
     $report = $sync->sync('/custom/content');
 
     expect($report->sourceDirectory)->toBe('/custom/content')
+        ->and($report->publicationsSynced)->toBe(0)
+        ->and($publicationWrites)->toBe(0)
         ->and($readDirectories)->toBe(['/custom/content']);
 });
 
-it('does not write or invalidate cache when reading content fails', function (): void {
+it('does not write or invalidate cache when reading profile or publications content fails', function (): void {
     $writes = 0;
     $invalidations = 0;
 
@@ -146,7 +227,12 @@ it('does not write or invalidate cache when reading content fails', function ():
     {
         public function readProfileContent(string $directory): ProfileContentBundle
         {
-            throw new ContentSourceException('Missing profile.yaml');
+            return makeSampleProfileBundle();
+        }
+
+        public function readPublications(string $directory): ?array
+        {
+            throw new ContentSourceException('Invalid publications.yaml');
         }
     };
 
@@ -155,6 +241,11 @@ it('does not write or invalidate cache when reading content fails', function ():
         public function __construct(public int &$writes) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        {
+            $this->writes++;
+        }
+
+        public function upsertPublications(array $publications): void
         {
             $this->writes++;
         }
@@ -172,7 +263,29 @@ it('does not write or invalidate cache when reading content fails', function ():
 
     $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
 
-    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Missing profile.yaml');
+    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid publications.yaml');
     expect($writes)->toBe(0)
         ->and($invalidations)->toBe(0);
+});
+
+it('exposes clean presentation helpers on PublicationView DTO', function (): void {
+    $view = new PublicationView(
+        slug: 'hiwariyah-shiriyah',
+        type: PublicationType::Diwan,
+        title: 'حوارية شعرية',
+        coverPath: '/media/publications/hiwariyah-shiriyah-cover.jpg',
+        coverWebpPath: '/media/publications/hiwariyah-shiriyah-cover.webp',
+        coverWidth: 560,
+        coverHeight: 420,
+        isLandscapeCover: true,
+        pdfPath: '/media/publications/hiwariyah-shiriyah.pdf',
+        pdfSizeBytes: 503486,
+        legacyPdfPath: '2025/02/d8add988d8a7d8b1d98ad8a9_d8b4d8b9d8b1d98ad8a9.pdf',
+        sortOrder: 5,
+    );
+
+    expect($view->readerPath())->toBe('/publications/hiwariyah-shiriyah/read')
+        ->and($view->downloadPath())->toBe('/publications/hiwariyah-shiriyah/download')
+        ->and($view->downloadFilename())->toBe('حوارية شعرية.pdf')
+        ->and($view->coverFallbackMimeType())->toBe('image/jpeg');
 });

@@ -24,11 +24,16 @@ final readonly class ArchiveContentSync
             : $this->defaultContentDirectory;
 
         $bundle = $this->reader->readProfileContent($resolvedDirectory);
+        $publications = $this->reader->readPublications($resolvedDirectory);
 
         $this->writer->upsertProfileContent(
             $bundle->authorProfile,
             $bundle->privacyPolicy,
         );
+
+        if ($publications !== null) {
+            $this->writer->upsertPublications($publications);
+        }
 
         $this->cacheInvalidator->invalidate();
 
@@ -36,6 +41,7 @@ final readonly class ArchiveContentSync
             authorProfileSynced: true,
             privacyPolicySynced: true,
             sourceDirectory: $resolvedDirectory,
+            publicationsSynced: $publications !== null ? count($publications) : 0,
         );
     }
 }
