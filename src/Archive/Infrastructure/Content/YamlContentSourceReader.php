@@ -14,6 +14,8 @@ use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
+use Src\Archive\Domain\Interview\Interview;
+use Src\Archive\Domain\Interview\YouTubeVideoId;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 use Src\Archive\Domain\Publication\CoverImage;
 use Src\Archive\Domain\Publication\Publication;
@@ -32,6 +34,8 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
     private const ARTWORKS_FILENAME = 'artworks.yaml';
 
     private const AI_PORTRAITS_FILENAME = 'ai-portraits.yaml';
+
+    private const INTERVIEWS_FILENAME = 'interviews.yaml';
 
     public function readProfileContent(string $directory): ProfileContentBundle
     {
@@ -156,6 +160,76 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         usort($items, static fn (GalleryItem $a, GalleryItem $b): int => $a->sortOrder <=> $b->sortOrder);
 
         return $items;
+    }
+
+    /**
+     * @return list<Interview>|null
+     */
+    public function readInterviews(string $directory): ?array
+    {
+        $path = rtrim($directory, '/\\').DIRECTORY_SEPARATOR.self::INTERVIEWS_FILENAME;
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $parsed = $this->parseYamlMapping($path);
+        $rawInterviews = $this->requireArray($parsed, 'interviews');
+
+        if ($rawInterviews === []) {
+            throw new ContentSourceException(sprintf('Expected a non-empty list at key "interviews" in %s.', $path));
+        }
+
+        try {
+            $interviews = [];
+            $seenIds = [];
+            $position = 0;
+
+            foreach ($rawInterviews as $index => $entry) {
+                if (! is_array($entry)) {
+                    throw new ContentSourceException(sprintf('interviews[%s] must be a mapping.', (string) $index));
+                }
+
+                $position++;
+                $youtubeId = new YouTubeVideoId($this->requireString($entry, 'youtube_id'));
+
+                if (isset($seenIds[$youtubeId->value])) {
+                    throw new ContentSourceException(sprintf(
+                        'Duplicate YouTube video ID "%s" in %s.',
+                        $youtubeId->value,
+                        $path,
+                    ));
+                }
+                $seenIds[$youtubeId->value] = true;
+
+                $startSeconds = null;
+                if (array_key_exists('start_seconds', $entry) && $entry['start_seconds'] !== null) {
+                    if (! is_int($entry['start_seconds'])) {
+                        throw new ContentSourceException(sprintf('interviews[%s].start_seconds must be an integer or null.', (string) $index));
+                    }
+                    $startSeconds = $entry['start_seconds'];
+                }
+
+                $sortOrder = array_key_exists('sort_order', $entry)
+                    ? $this->requireInt($entry, 'sort_order')
+                    : $position;
+
+                $interviews[] = new Interview(
+                    youtubeId: $youtubeId,
+                    title: $this->requireString($entry, 'title'),
+                    description: $this->requireString($entry, 'description'),
+                    startSeconds: $startSeconds,
+                    sortOrder: $sortOrder,
+                );
+            }
+
+            return $interviews;
+        } catch (InvalidArgumentException $exception) {
+            throw new ContentSourceException(
+                sprintf('Invalid interviews content in %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
     }
 
     /**

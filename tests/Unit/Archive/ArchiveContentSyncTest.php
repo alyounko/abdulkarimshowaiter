@@ -15,6 +15,8 @@ use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
+use Src\Archive\Domain\Interview\Interview;
+use Src\Archive\Domain\Interview\YouTubeVideoId;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 use Src\Archive\Domain\Publication\CoverImage;
 use Src\Archive\Domain\Publication\Publication;
@@ -86,7 +88,30 @@ function makeSamplePublications(): array
     ];
 }
 
-it('reads profile, publication, and gallery content, upserts them, and invalidates the catalog cache', function (): void {
+/**
+ * @return list<Interview>
+ */
+function makeSampleInterviews(): array
+{
+    return [
+        new Interview(
+            youtubeId: new YouTubeVideoId('VchLP1GqaNY'),
+            title: 'لقاء مع قناة اليمن اليوم',
+            description: 'لقاء مع د. عبد الكريم الشويطر على قناة اليمن اليوم',
+            startSeconds: null,
+            sortOrder: 1,
+        ),
+        new Interview(
+            youtubeId: new YouTubeVideoId('i3TO7dkGChQ'),
+            title: 'مقابلة الأديب الشاعر والطبيب عبدالكريم الشويطر (2)',
+            description: 'الجزء الثاني من المقابلة',
+            startSeconds: 45,
+            sortOrder: 2,
+        ),
+    ];
+}
+
+it('reads profile, publication, gallery, and interview content, persists them, and invalidates the catalog cache', function (): void {
     $bundle = makeSampleProfileBundle();
     $publications = makeSamplePublications();
     $sampleArtwork = new GalleryItem(
@@ -105,19 +130,22 @@ it('reads profile, publication, and gallery content, upserts them, and invalidat
         webpPath: '/media/ai-portraits/portrait-01.webp',
         sortOrder: 1,
     );
+    $interviews = makeSampleInterviews();
 
     $readDirectories = [];
-    $written = [];
+    $writtenProfiles = [];
     $writtenPublications = [];
     $writtenGalleries = [];
+    $writtenInterviews = [];
     $invalidations = 0;
 
-    $reader = new class($bundle, $publications, [$sampleArtwork], [$samplePortrait], $readDirectories) implements ContentSourceReader
+    $reader = new class($bundle, $publications, [$sampleArtwork], [$samplePortrait], $interviews, $readDirectories) implements ContentSourceReader
     {
         /**
          * @param  list<Publication>  $publications
          * @param  list<GalleryItem>  $artworks
          * @param  list<GalleryItem>  $portraits
+         * @param  list<Interview>|null  $interviews
          * @param  list<string>  $readDirectories
          */
         public function __construct(
@@ -125,6 +153,7 @@ it('reads profile, publication, and gallery content, upserts them, and invalidat
             private readonly array $publications,
             private readonly array $artworks,
             private readonly array $portraits,
+            private readonly ?array $interviews,
             public array &$readDirectories,
         ) {}
 
@@ -147,24 +176,31 @@ it('reads profile, publication, and gallery content, upserts them, and invalidat
                 GalleryCollection::AiPortrait => $this->portraits,
             };
         }
+
+        public function readInterviews(string $directory): ?array
+        {
+            return $this->interviews;
+        }
     };
 
-    $writer = new class($written, $writtenPublications, $writtenGalleries) implements ArchiveContentWriter
+    $writer = new class($writtenProfiles, $writtenPublications, $writtenGalleries, $writtenInterviews) implements ArchiveContentWriter
     {
         /**
-         * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $written
+         * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $writtenProfiles
          * @param  list<list<Publication>>  $writtenPublications
          * @param  array<string, list<GalleryItem>>  $writtenGalleries
+         * @param  list<list<Interview>>  $writtenInterviews
          */
         public function __construct(
-            public array &$written,
+            public array &$writtenProfiles,
             public array &$writtenPublications,
             public array &$writtenGalleries,
+            public array &$writtenInterviews,
         ) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
         {
-            $this->written[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
+            $this->writtenProfiles[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
         }
 
         public function upsertPublications(array $publications): void
@@ -175,6 +211,11 @@ it('reads profile, publication, and gallery content, upserts them, and invalidat
         public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
         {
             $this->writtenGalleries[$collection->value] = $items;
+        }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->writtenInterviews[] = $interviews;
         }
     };
 
@@ -197,15 +238,18 @@ it('reads profile, publication, and gallery content, upserts them, and invalidat
         ->and($report->publicationsSynced)->toBe(2)
         ->and($report->artworksSynced)->toBe(1)
         ->and($report->aiPortraitsSynced)->toBe(1)
+        ->and($report->interviewsSynced)->toBe(2)
         ->and($report->sourceDirectory)->toBe('/archive/content')
         ->and($readDirectories)->toBe(['/archive/content'])
-        ->and($written)->toHaveCount(1)
-        ->and($written[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
-        ->and($written[0]['policy']->title)->toBe('سياسة الخصوصية')
+        ->and($writtenProfiles)->toHaveCount(1)
+        ->and($writtenProfiles[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
+        ->and($writtenProfiles[0]['policy']->title)->toBe('سياسة الخصوصية')
         ->and($writtenPublications)->toHaveCount(1)
         ->and($writtenPublications[0])->toHaveCount(2)
         ->and($writtenGalleries['artwork'])->toHaveCount(1)
         ->and($writtenGalleries['ai_portrait'])->toHaveCount(1)
+        ->and($writtenInterviews)->toHaveCount(1)
+        ->and($writtenInterviews[0])->toHaveCount(2)
         ->and($invalidations)->toBe(1);
 });
 
@@ -213,6 +257,8 @@ it('accepts an explicit directory override and skips optional collections when s
     $bundle = makeSampleProfileBundle();
     $readDirectories = [];
     $publicationWrites = 0;
+    $galleryWrites = 0;
+    $interviewWrites = 0;
 
     $reader = new class($bundle, $readDirectories) implements ContentSourceReader
     {
@@ -238,11 +284,20 @@ it('accepts an explicit directory override and skips optional collections when s
         {
             return null;
         }
+
+        public function readInterviews(string $directory): ?array
+        {
+            return null;
+        }
     };
 
-    $writer = new class($publicationWrites) implements ArchiveContentWriter
+    $writer = new class($publicationWrites, $galleryWrites, $interviewWrites) implements ArchiveContentWriter
     {
-        public function __construct(public int &$publicationWrites) {}
+        public function __construct(
+            public int &$publicationWrites,
+            public int &$galleryWrites,
+            public int &$interviewWrites,
+        ) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void {}
 
@@ -251,7 +306,15 @@ it('accepts an explicit directory override and skips optional collections when s
             $this->publicationWrites++;
         }
 
-        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void {}
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+        {
+            $this->galleryWrites++;
+        }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->interviewWrites++;
+        }
     };
 
     $invalidator = new class implements ArchiveCacheInvalidator
@@ -267,11 +330,14 @@ it('accepts an explicit directory override and skips optional collections when s
         ->and($report->publicationsSynced)->toBe(0)
         ->and($report->artworksSynced)->toBe(0)
         ->and($report->aiPortraitsSynced)->toBe(0)
+        ->and($report->interviewsSynced)->toBe(0)
+        ->and($readDirectories)->toBe(['/custom/content'])
         ->and($publicationWrites)->toBe(0)
-        ->and($readDirectories)->toBe(['/custom/content']);
+        ->and($galleryWrites)->toBe(0)
+        ->and($interviewWrites)->toBe(0);
 });
 
-it('does not write or invalidate cache when reading any content source fails', function (): void {
+it('does not write or invalidate cache when reading publications content fails', function (): void {
     $writes = 0;
     $invalidations = 0;
 
@@ -288,6 +354,11 @@ it('does not write or invalidate cache when reading any content source fails', f
         }
 
         public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return null;
+        }
+
+        public function readInterviews(string $directory): ?array
         {
             return null;
         }
@@ -311,6 +382,11 @@ it('does not write or invalidate cache when reading any content source fails', f
         {
             $this->writes++;
         }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->writes++;
+        }
     };
 
     $invalidator = new class($invalidations) implements ArchiveCacheInvalidator
@@ -326,6 +402,78 @@ it('does not write or invalidate cache when reading any content source fails', f
     $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
 
     expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid publications.yaml');
+    expect($writes)->toBe(0)
+        ->and($invalidations)->toBe(0);
+});
+
+it('does not write profile content or invalidate cache when reading interviews fails', function (): void {
+    $bundle = makeSampleProfileBundle();
+    $writes = 0;
+    $invalidations = 0;
+
+    $reader = new class($bundle) implements ContentSourceReader
+    {
+        public function __construct(private readonly ProfileContentBundle $bundle) {}
+
+        public function readProfileContent(string $directory): ProfileContentBundle
+        {
+            return $this->bundle;
+        }
+
+        public function readPublications(string $directory): ?array
+        {
+            return null;
+        }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return null;
+        }
+
+        public function readInterviews(string $directory): ?array
+        {
+            throw new ContentSourceException('Invalid YouTube ID in interviews.yaml');
+        }
+    };
+
+    $writer = new class($writes) implements ArchiveContentWriter
+    {
+        public function __construct(public int &$writes) {}
+
+        public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        {
+            $this->writes++;
+        }
+
+        public function upsertPublications(array $publications): void
+        {
+            $this->writes++;
+        }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+        {
+            $this->writes++;
+        }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->writes++;
+        }
+    };
+
+    $invalidator = new class($invalidations) implements ArchiveCacheInvalidator
+    {
+        public function __construct(public int &$invalidations) {}
+
+        public function invalidate(): void
+        {
+            $this->invalidations++;
+        }
+    };
+
+    $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
+
+    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid YouTube ID in interviews.yaml');
     expect($writes)->toBe(0)
         ->and($invalidations)->toBe(0);
 });

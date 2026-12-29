@@ -29,6 +29,7 @@ final readonly class ArchiveContentSync
         $publications = $this->reader->readPublications($resolvedDirectory);
         $artworks = $this->reader->readGalleryItems($resolvedDirectory, GalleryCollection::Artwork);
         $aiPortraits = $this->reader->readGalleryItems($resolvedDirectory, GalleryCollection::AiPortrait);
+        $interviews = $this->reader->readInterviews($resolvedDirectory);
 
         $this->writer->upsertProfileContent(
             $bundle->authorProfile,
@@ -47,6 +48,12 @@ final readonly class ArchiveContentSync
             $this->writer->replaceGalleryCollection(GalleryCollection::AiPortrait, $aiPortraits);
         }
 
+        $interviewsSynced = 0;
+        if ($interviews !== null) {
+            $this->writer->syncInterviews($interviews);
+            $interviewsSynced = count($interviews);
+        }
+
         $this->cacheInvalidator->invalidate();
 
         return new ContentSyncReport(
@@ -56,6 +63,7 @@ final readonly class ArchiveContentSync
             publicationsSynced: $publications !== null ? count($publications) : 0,
             artworksSynced: $artworks !== null ? count($artworks) : 0,
             aiPortraitsSynced: $aiPortraits !== null ? count($aiPortraits) : 0,
+            interviewsSynced: $interviewsSynced,
         );
     }
 }

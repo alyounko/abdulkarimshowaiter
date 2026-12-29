@@ -11,10 +11,12 @@ use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
+use Src\Archive\Domain\Interview\Interview;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 use Src\Archive\Domain\Publication\Publication;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
 use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
+use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PublicationRecord;
 
@@ -135,6 +137,38 @@ final readonly class EloquentArchiveContentWriter implements ArchiveContentWrite
             }
 
             $pruneQuery->delete();
+        });
+    }
+
+    /**
+     * @param  list<Interview>  $interviews
+     */
+    public function syncInterviews(array $interviews): void
+    {
+        DB::transaction(static function () use ($interviews): void {
+            $youtubeIds = [];
+
+            foreach ($interviews as $interview) {
+                $youtubeIds[] = $interview->youtubeId->value;
+
+                InterviewRecord::query()->updateOrCreate(
+                    ['youtube_id' => $interview->youtubeId->value],
+                    [
+                        'title' => $interview->title,
+                        'description' => $interview->description,
+                        'start_seconds' => $interview->startSeconds,
+                        'sort_order' => $interview->sortOrder,
+                    ],
+                );
+            }
+
+            if ($youtubeIds === []) {
+                InterviewRecord::query()->delete();
+            } else {
+                InterviewRecord::query()
+                    ->whereNotIn('youtube_id', $youtubeIds)
+                    ->delete();
+            }
         });
     }
 }

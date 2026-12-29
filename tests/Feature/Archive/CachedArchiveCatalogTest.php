@@ -8,12 +8,13 @@ use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\GalleryItemView;
+use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
 use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
 
-it('caches hits, misses, publications, and gallery collections and invalidates all entries via one monotonic version key', function (): void {
+it('caches hits, misses, publications, gallery collections, and interviews and invalidates all entries via one monotonic version key', function (): void {
     $cache = new Repository(new ArrayStore);
 
     $inner = new class implements ArchiveCatalog
@@ -32,6 +33,8 @@ it('caches hits, misses, publications, and gallery collections and invalidates a
 
         public int $aiPortraitsCalls = 0;
 
+        public int $interviewsCalls = 0;
+
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
@@ -49,6 +52,9 @@ it('caches hits, misses, publications, and gallery collections and invalidates a
 
         /** @var list<GalleryItemView> */
         public array $aiPortraits = [];
+
+        /** @var list<InterviewView> */
+        public array $interviews = [];
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -98,6 +104,13 @@ it('caches hits, misses, publications, and gallery collections and invalidates a
 
             return $this->aiPortraits;
         }
+
+        public function interviews(): array
+        {
+            $this->interviewsCalls++;
+
+            return $this->interviews;
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
@@ -130,6 +143,10 @@ it('caches hits, misses, publications, and gallery collections and invalidates a
     expect($catalog->aiPortraits())->toBe([])
         ->and($catalog->aiPortraits())->toBe([])
         ->and($inner->aiPortraitsCalls)->toBe(1);
+
+    expect($catalog->interviews())->toBe([])
+        ->and($catalog->interviews())->toBe([])
+        ->and($inner->interviewsCalls)->toBe(1);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -196,6 +213,16 @@ it('caches hits, misses, publications, and gallery collections and invalidates a
         new GalleryItemView('portrait-01', 'بورتريه 1', '/media/ai-portraits/portrait-01.png', '/media/ai-portraits/portrait-01.webp', 1),
     ];
 
+    $inner->interviews = [
+        new InterviewView(
+            youtubeId: 'i3TO7dkGChQ',
+            title: 'مقابلة الأديب الشاعر والطبيب عبدالكريم الشويطر (2)',
+            description: 'الجزء الثاني من المقابلة',
+            startSeconds: 45,
+            sortOrder: 3,
+        ),
+    ];
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -220,7 +247,10 @@ it('caches hits, misses, publications, and gallery collections and invalidates a
         ->and($inner->artworksCalls)->toBe(2)
         ->and($catalog->aiPortraits())->toHaveCount(1)
         ->and($catalog->aiPortraits()[0]->slug)->toBe('portrait-01')
-        ->and($inner->aiPortraitsCalls)->toBe(2);
+        ->and($inner->aiPortraitsCalls)->toBe(2)
+        ->and($catalog->interviews())->toHaveCount(1)
+        ->and($catalog->interviews()[0]->youtubeId)->toBe('i3TO7dkGChQ')
+        ->and($inner->interviewsCalls)->toBe(2);
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);
