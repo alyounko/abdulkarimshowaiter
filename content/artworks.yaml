@@ -1,0 +1,386 @@
+items:
+  - slug: 'artwork-01'
+    label: 'لوحة 1'
+    image_path: '/media/artworks/artwork-01.png'
+    webp_path: '/media/artworks/artwork-01.webp'
+    sort_order: 1
+  - slug: 'artwork-02'
+    label: 'لوحة 2'
+    image_path: '/media/artworks/artwork-02.png'
+    webp_path: '/media/artworks/artwork-02.webp'
+    sort_order: 2
+  - slug: 'artwork-03'
+    label: 'لوحة 3'
+    image_path: '/media/artworks/artwork-03.png'
+    webp_path: '/media/artworks/artwork-03.webp'
+    sort_order: 3
+  - slug: 'artwork-04'
+    label: 'لوحة 4'
+    image_path: '/media/artworks/artwork-04.png'
+    webp_path: '/media/artworks/artwork-04.webp'
+    sort_order: 4
+  - slug: 'artwork-05'
+    label: 'لوحة 5'
+    image_path: '/media/artworks/artwork-05.png'
+    webp_path: '/media/artworks/artwork-05.webp'
+    sort_order: 5
+  - slug: 'artwork-06'
+    label: 'لوحة 6'
+    image_path: '/media/artworks/artwork-06.png'
+    webp_path: '/media/artworks/artwork-06.webp'
+    sort_order: 6
+  - slug: 'artwork-07'
+    label: 'لوحة 7'
+    image_path: '/media/artworks/artwork-07.png'
+    webp_path: '/media/artworks/artwork-07.webp'
+    sort_order: 7
+  - slug: 'artwork-08'
+    label: 'لوحة 8'
+    image_path: '/media/artworks/artwork-08.png'
+    webp_path: '/media/artworks/artwork-08.webp'
+    sort_order: 8
+  - slug: 'artwork-09'
+    label: 'لوحة 9'
+    image_path: '/media/artworks/artwork-09.png'
+    webp_path: '/media/artworks/artwork-09.webp'
+    sort_order: 9
+  - slug: 'artwork-10'
+    label: 'لوحة 10'
+    image_path: '/media/artworks/artwork-10.png'
+    webp_path: '/media/artworks/artwork-10.webp'
+    sort_order: 10
+  - slug: 'artwork-11'
+    label: 'لوحة 11'
+    image_path: '/media/artworks/artwork-11.png'
+    webp_path: '/media/artworks/artwork-11.webp'
+    sort_order: 11
+  - slug: 'artwork-12'
+    label: 'لوحة 12'
+    image_path: '/media/artworks/artwork-12.png'
+    webp_path: '/media/artworks/artwork-12.webp'
+    sort_order: 12
+  - slug: 'artwork-13'
+    label: 'لوحة 13'
+    image_path: '/media/artworks/artwork-13.png'
+    webp_path: '/media/artworks/artwork-13.webp'
+    sort_order: 13
+  - slug: 'artwork-14'
+    label: 'لوحة 14'
+    image_path: '/media/artworks/artwork-14.png'
+    webp_path: '/media/artworks/artwork-14.webp'
+    sort_order: 14
+  - slug: 'artwork-15'
+    label: 'لوحة 15'
+    image_path: '/media/artworks/artwork-15.png'
+    webp_path: '/media/artworks/artwork-15.webp'
+    sort_order: 15
+  - slug: 'artwork-16'
+    label: 'لوحة 16'
+    image_path: '/media/artworks/artwork-16.png'
+    webp_path: '/media/artworks/artwork-16.webp'
+    sort_order: 16
+  - slug: 'artwork-17'
+    label: 'لوحة 17'
+    image_path: '/media/artworks/artwork-17.png'
+    webp_path: '/media/artworks/artwork-17.webp'
+    sort_order: 17
+  - slug: 'artwork-18'
+    label: 'لوحة 18'
+    image_path: '/media/artworks/artwork-18.png'
+    webp_path: '/media/artworks/artwork-18.webp'
+    sort_order: 18
+  - slug: 'artwork-19'
+    label: 'لوحة 19'
+    image_path: '/media/artworks/artwork-19.png'
+    webp_path: '/media/artworks/artwork-19.webp'
+    sort_order: 19
+  - slug: 'artwork-20'
+    label: 'لوحة 20'
+    image_path: '/media/artworks/artwork-20.png'
+    webp_path: '/media/artworks/artwork-20.webp'
+    sort_order: 20
+  - slug: 'artwork-21'
+    label: 'لوحة 21'
+    image_path: '/media/artworks/artwork-21.png'
+    webp_path: '/media/artworks/artwork-21.webp'
+    sort_order: 21
+  - slug: 'artwork-22'
+    label: 'لوحة 22'
+    image_path: '/media/artworks/artwork-22.png'
+    webp_path: '/media/artworks/artwork-22.webp'
+    sort_order: 22
+  - slug: 'artwork-23'
+    label: 'لوحة 23'
+    image_path: '/media/artworks/artwork-23.png'
+    webp_path: '/media/artworks/artwork-23.webp'
+    sort_order: 23
+  - slug: 'artwork-24'
+    label: 'لوحة 24'
+    image_path: '/media/artworks/artwork-24.png'
+    webp_path: '/media/artworks/artwork-24.webp'
+    sort_order: 24
+  - slug: 'artwork-25'
+    label: 'لوحة 25'
+    image_path: '/media/artworks/artwork-25.png'
+    webp_path: '/media/artworks/artwork-25.webp'
+    sort_order: 25
+  - slug: 'artwork-26'
+    label: 'لوحة 26'
+    image_path: '/media/artworks/artwork-26.png'
+    webp_path: '/media/artworks/artwork-26.webp'
+    sort_order: 26
+  - slug: 'artwork-27'
+    label: 'لوحة 27'
+    image_path: '/media/artworks/artwork-27.png'
+    webp_path: '/media/artworks/artwork-27.webp'
+    sort_order: 27
+  - slug: 'artwork-28'
+    label: 'لوحة 28'
+    image_path: '/media/artworks/artwork-28.png'
+    webp_path: '/media/artworks/artwork-28.webp'
+    sort_order: 28
+  - slug: 'artwork-29'
+    label: 'لوحة 29'
+    image_path: '/media/artworks/artwork-29.png'
+    webp_path: '/media/artworks/artwork-29.webp'
+    sort_order: 29
+  - slug: 'artwork-30'
+    label: 'لوحة 30'
+    image_path: '/media/artworks/artwork-30.png'
+    webp_path: '/media/artworks/artwork-30.webp'
+    sort_order: 30
+  - slug: 'artwork-31'
+    label: 'لوحة 31'
+    image_path: '/media/artworks/artwork-31.png'
+    webp_path: '/media/artworks/artwork-31.webp'
+    sort_order: 31
+  - slug: 'artwork-32'
+    label: 'لوحة 32'
+    image_path: '/media/artworks/artwork-32.png'
+    webp_path: '/media/artworks/artwork-32.webp'
+    sort_order: 32
+  - slug: 'artwork-33'
+    label: 'لوحة 33'
+    image_path: '/media/artworks/artwork-33.png'
+    webp_path: '/media/artworks/artwork-33.webp'
+    sort_order: 33
+  - slug: 'artwork-34'
+    label: 'لوحة 34'
+    image_path: '/media/artworks/artwork-34.png'
+    webp_path: '/media/artworks/artwork-34.webp'
+    sort_order: 34
+  - slug: 'artwork-35'
+    label: 'لوحة 35'
+    image_path: '/media/artworks/artwork-35.png'
+    webp_path: '/media/artworks/artwork-35.webp'
+    sort_order: 35
+  - slug: 'artwork-36'
+    label: 'لوحة 36'
+    image_path: '/media/artworks/artwork-36.png'
+    webp_path: '/media/artworks/artwork-36.webp'
+    sort_order: 36
+  - slug: 'artwork-37'
+    label: 'لوحة 37'
+    image_path: '/media/artworks/artwork-37.png'
+    webp_path: '/media/artworks/artwork-37.webp'
+    sort_order: 37
+  - slug: 'artwork-38'
+    label: 'لوحة 38'
+    image_path: '/media/artworks/artwork-38.png'
+    webp_path: '/media/artworks/artwork-38.webp'
+    sort_order: 38
+  - slug: 'artwork-39'
+    label: 'لوحة 39'
+    image_path: '/media/artworks/artwork-39.png'
+    webp_path: '/media/artworks/artwork-39.webp'
+    sort_order: 39
+  - slug: 'artwork-40'
+    label: 'لوحة 40'
+    image_path: '/media/artworks/artwork-40.png'
+    webp_path: '/media/artworks/artwork-40.webp'
+    sort_order: 40
+  - slug: 'artwork-41'
+    label: 'لوحة 41'
+    image_path: '/media/artworks/artwork-41.jpg'
+    webp_path: '/media/artworks/artwork-41.webp'
+    sort_order: 41
+  - slug: 'artwork-42'
+    label: 'لوحة 42'
+    image_path: '/media/artworks/artwork-42.jpg'
+    webp_path: '/media/artworks/artwork-42.webp'
+    sort_order: 42
+  - slug: 'artwork-43'
+    label: 'لوحة 43'
+    image_path: '/media/artworks/artwork-43.jpg'
+    webp_path: '/media/artworks/artwork-43.webp'
+    sort_order: 43
+  - slug: 'artwork-44'
+    label: 'لوحة 44'
+    image_path: '/media/artworks/artwork-44.jpg'
+    webp_path: '/media/artworks/artwork-44.webp'
+    sort_order: 44
+  - slug: 'artwork-45'
+    label: 'لوحة 45'
+    image_path: '/media/artworks/artwork-45.jpg'
+    webp_path: '/media/artworks/artwork-45.webp'
+    sort_order: 45
+  - slug: 'artwork-46'
+    label: 'لوحة 46'
+    image_path: '/media/artworks/artwork-46.jpg'
+    webp_path: '/media/artworks/artwork-46.webp'
+    sort_order: 46
+  - slug: 'artwork-47'
+    label: 'لوحة 47'
+    image_path: '/media/artworks/artwork-47.jpg'
+    webp_path: '/media/artworks/artwork-47.webp'
+    sort_order: 47
+  - slug: 'artwork-48'
+    label: 'لوحة 48'
+    image_path: '/media/artworks/artwork-48.jpg'
+    webp_path: '/media/artworks/artwork-48.webp'
+    sort_order: 48
+  - slug: 'artwork-49'
+    label: 'لوحة 49'
+    image_path: '/media/artworks/artwork-49.jpg'
+    webp_path: '/media/artworks/artwork-49.webp'
+    sort_order: 49
+  - slug: 'artwork-50'
+    label: 'لوحة 50'
+    image_path: '/media/artworks/artwork-50.jpg'
+    webp_path: '/media/artworks/artwork-50.webp'
+    sort_order: 50
+  - slug: 'artwork-51'
+    label: 'لوحة 51'
+    image_path: '/media/artworks/artwork-51.jpg'
+    webp_path: '/media/artworks/artwork-51.webp'
+    sort_order: 51
+  - slug: 'artwork-52'
+    label: 'لوحة 52'
+    image_path: '/media/artworks/artwork-52.jpg'
+    webp_path: '/media/artworks/artwork-52.webp'
+    sort_order: 52
+  - slug: 'artwork-53'
+    label: 'لوحة 53'
+    image_path: '/media/artworks/artwork-53.jpg'
+    webp_path: '/media/artworks/artwork-53.webp'
+    sort_order: 53
+  - slug: 'artwork-54'
+    label: 'لوحة 54'
+    image_path: '/media/artworks/artwork-54.jpg'
+    webp_path: '/media/artworks/artwork-54.webp'
+    sort_order: 54
+  - slug: 'artwork-55'
+    label: 'لوحة 55'
+    image_path: '/media/artworks/artwork-55.jpg'
+    webp_path: '/media/artworks/artwork-55.webp'
+    sort_order: 55
+  - slug: 'artwork-56'
+    label: 'لوحة 56'
+    image_path: '/media/artworks/artwork-56.jpg'
+    webp_path: '/media/artworks/artwork-56.webp'
+    sort_order: 56
+  - slug: 'artwork-57'
+    label: 'لوحة 57'
+    image_path: '/media/artworks/artwork-57.jpg'
+    webp_path: '/media/artworks/artwork-57.webp'
+    sort_order: 57
+  - slug: 'artwork-58'
+    label: 'لوحة 58'
+    image_path: '/media/artworks/artwork-58.jpg'
+    webp_path: '/media/artworks/artwork-58.webp'
+    sort_order: 58
+  - slug: 'artwork-59'
+    label: 'لوحة 59'
+    image_path: '/media/artworks/artwork-59.jpg'
+    webp_path: '/media/artworks/artwork-59.webp'
+    sort_order: 59
+  - slug: 'artwork-60'
+    label: 'لوحة 60'
+    image_path: '/media/artworks/artwork-60.jpg'
+    webp_path: '/media/artworks/artwork-60.webp'
+    sort_order: 60
+  - slug: 'artwork-61'
+    label: 'لوحة 61'
+    image_path: '/media/artworks/artwork-61.jpg'
+    webp_path: '/media/artworks/artwork-61.webp'
+    sort_order: 61
+  - slug: 'artwork-62'
+    label: 'لوحة 62'
+    image_path: '/media/artworks/artwork-62.jpg'
+    webp_path: '/media/artworks/artwork-62.webp'
+    sort_order: 62
+  - slug: 'artwork-63'
+    label: 'لوحة 63'
+    image_path: '/media/artworks/artwork-63.jpg'
+    webp_path: '/media/artworks/artwork-63.webp'
+    sort_order: 63
+  - slug: 'artwork-64'
+    label: 'لوحة 64'
+    image_path: '/media/artworks/artwork-64.jpg'
+    webp_path: '/media/artworks/artwork-64.webp'
+    sort_order: 64
+  - slug: 'artwork-65'
+    label: 'لوحة 65'
+    image_path: '/media/artworks/artwork-65.jpg'
+    webp_path: '/media/artworks/artwork-65.webp'
+    sort_order: 65
+  - slug: 'artwork-66'
+    label: 'لوحة 66'
+    image_path: '/media/artworks/artwork-66.jpg'
+    webp_path: '/media/artworks/artwork-66.webp'
+    sort_order: 66
+  - slug: 'artwork-67'
+    label: 'لوحة 67'
+    image_path: '/media/artworks/artwork-67.jpg'
+    webp_path: '/media/artworks/artwork-67.webp'
+    sort_order: 67
+  - slug: 'artwork-68'
+    label: 'لوحة 68'
+    image_path: '/media/artworks/artwork-68.jpg'
+    webp_path: '/media/artworks/artwork-68.webp'
+    sort_order: 68
+  - slug: 'artwork-69'
+    label: 'لوحة 69'
+    image_path: '/media/artworks/artwork-69.jpg'
+    webp_path: '/media/artworks/artwork-69.webp'
+    sort_order: 69
+  - slug: 'artwork-70'
+    label: 'لوحة 70'
+    image_path: '/media/artworks/artwork-70.jpg'
+    webp_path: '/media/artworks/artwork-70.webp'
+    sort_order: 70
+  - slug: 'artwork-71'
+    label: 'لوحة 71'
+    image_path: '/media/artworks/artwork-71.jpg'
+    webp_path: '/media/artworks/artwork-71.webp'
+    sort_order: 71
+  - slug: 'artwork-72'
+    label: 'لوحة 72'
+    image_path: '/media/artworks/artwork-72.jpg'
+    webp_path: '/media/artworks/artwork-72.webp'
+    sort_order: 72
+  - slug: 'artwork-73'
+    label: 'لوحة 73'
+    image_path: '/media/artworks/artwork-73.jpg'
+    webp_path: '/media/artworks/artwork-73.webp'
+    sort_order: 73
+  - slug: 'artwork-74'
+    label: 'لوحة 74'
+    image_path: '/media/artworks/artwork-74.jpg'
+    webp_path: '/media/artworks/artwork-74.webp'
+    sort_order: 74
+  - slug: 'artwork-75'
+    label: 'لوحة 75'
+    image_path: '/media/artworks/artwork-75.jpg'
+    webp_path: '/media/artworks/artwork-75.webp'
+    sort_order: 75
+  - slug: 'artwork-76'
+    label: 'لوحة 76'
+    image_path: '/media/artworks/artwork-76.png'
+    webp_path: '/media/artworks/artwork-76.webp'
+    sort_order: 76
+  - slug: 'artwork-77'
+    label: 'لوحة 77'
+    image_path: '/media/artworks/artwork-77.png'
+    webp_path: '/media/artworks/artwork-77.webp'
+    sort_order: 77

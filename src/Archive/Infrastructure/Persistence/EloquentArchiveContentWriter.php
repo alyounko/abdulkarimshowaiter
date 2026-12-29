@@ -9,9 +9,12 @@ use Src\Archive\Application\ArchiveContentBundle;
 use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
+use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Infrastructure\Persistence\Model\ArticleRecord;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
 use Src\Archive\Infrastructure\Persistence\Model\EditorialEssayRecord;
+use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PoetryLetterRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 
@@ -138,6 +141,40 @@ final readonly class EloquentArchiveContentWriter implements ArchiveContentWrite
                     PoetryLetterRecord::query()->whereNotIn('slug', $slugs)->delete();
                 }
             }
+        });
+    }
+
+    /**
+     * @param  list<GalleryItem>  $items
+     */
+    public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+    {
+        DB::transaction(static function () use ($collection, $items): void {
+            $syncedSlugs = [];
+
+            foreach ($items as $item) {
+                $syncedSlugs[] = $item->slug;
+
+                GalleryItemRecord::query()->updateOrCreate(
+                    ['slug' => $item->slug],
+                    [
+                        'collection' => $collection->value,
+                        'label' => $item->label,
+                        'image_path' => $item->imagePath,
+                        'webp_path' => $item->webpPath,
+                        'sort_order' => $item->sortOrder,
+                    ],
+                );
+            }
+
+            $pruneQuery = GalleryItemRecord::query()
+                ->where('collection', $collection->value);
+
+            if ($syncedSlugs !== []) {
+                $pruneQuery->whereNotIn('slug', $syncedSlugs);
+            }
+
+            $pruneQuery->delete();
         });
     }
 }

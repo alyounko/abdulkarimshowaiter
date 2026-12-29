@@ -7,10 +7,11 @@ use Illuminate\Cache\Repository;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
+use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
 
-it('caches both hits and misses and invalidates all entries via one monotonic version key', function (): void {
+it('caches hits, misses, and gallery collections and invalidates all entries via one monotonic version key', function (): void {
     $cache = new Repository(new ArrayStore);
 
     $inner = new class implements ArchiveCatalog
@@ -19,9 +20,19 @@ it('caches both hits and misses and invalidates all entries via one monotonic ve
 
         public int $privacyCalls = 0;
 
+        public int $artworksCalls = 0;
+
+        public int $aiPortraitsCalls = 0;
+
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
+
+        /** @var list<GalleryItemView> */
+        public array $artworks = [];
+
+        /** @var list<GalleryItemView> */
+        public array $aiPortraits = [];
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -36,11 +47,25 @@ it('caches both hits and misses and invalidates all entries via one monotonic ve
 
             return $this->policy;
         }
+
+        public function artworks(): array
+        {
+            $this->artworksCalls++;
+
+            return $this->artworks;
+        }
+
+        public function aiPortraits(): array
+        {
+            $this->aiPortraitsCalls++;
+
+            return $this->aiPortraits;
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
 
-    // Misses are cached via sentinel so repeated reads do not hit the database
+    // Misses and empty collections are cached so repeated reads do not hit the database
     expect($catalog->authorProfile())->toBeNull()
         ->and($catalog->authorProfile())->toBeNull()
         ->and($inner->authorCalls)->toBe(1);
@@ -48,6 +73,14 @@ it('caches both hits and misses and invalidates all entries via one monotonic ve
     expect($catalog->privacyPolicy())->toBeNull()
         ->and($catalog->privacyPolicy())->toBeNull()
         ->and($inner->privacyCalls)->toBe(1);
+
+    expect($catalog->artworks())->toBe([])
+        ->and($catalog->artworks())->toBe([])
+        ->and($inner->artworksCalls)->toBe(1);
+
+    expect($catalog->aiPortraits())->toBe([])
+        ->and($catalog->aiPortraits())->toBe([])
+        ->and($inner->aiPortraitsCalls)->toBe(1);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -72,6 +105,14 @@ it('caches both hits and misses and invalidates all entries via one monotonic ve
         plainText: 'مقدمة',
     );
 
+    $inner->artworks = [
+        new GalleryItemView('artwork-01', 'لوحة 1', '/media/artworks/artwork-01.png', '/media/artworks/artwork-01.webp', 1),
+    ];
+
+    $inner->aiPortraits = [
+        new GalleryItemView('portrait-01', 'بورتريه 1', '/media/ai-portraits/portrait-01.png', '/media/ai-portraits/portrait-01.webp', 1),
+    ];
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -80,7 +121,13 @@ it('caches both hits and misses and invalidates all entries via one monotonic ve
         ->and($inner->authorCalls)->toBe(2)
         ->and($catalog->privacyPolicy()?->title)->toBe('سياسة الخصوصية')
         ->and($catalog->privacyPolicy()?->title)->toBe('سياسة الخصوصية')
-        ->and($inner->privacyCalls)->toBe(2);
+        ->and($inner->privacyCalls)->toBe(2)
+        ->and($catalog->artworks())->toHaveCount(1)
+        ->and($catalog->artworks()[0]->slug)->toBe('artwork-01')
+        ->and($inner->artworksCalls)->toBe(2)
+        ->and($catalog->aiPortraits())->toHaveCount(1)
+        ->and($catalog->aiPortraits()[0]->slug)->toBe('portrait-01')
+        ->and($inner->aiPortraitsCalls)->toBe(2);
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);

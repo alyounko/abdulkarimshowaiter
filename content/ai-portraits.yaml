@@ -1,0 +1,106 @@
+items:
+  - slug: 'portrait-01'
+    label: 'بورتريه 1'
+    image_path: '/media/ai-portraits/portrait-01.png'
+    webp_path: '/media/ai-portraits/portrait-01.webp'
+    sort_order: 1
+  - slug: 'portrait-02'
+    label: 'بورتريه 2'
+    image_path: '/media/ai-portraits/portrait-02.png'
+    webp_path: '/media/ai-portraits/portrait-02.webp'
+    sort_order: 2
+  - slug: 'portrait-03'
+    label: 'بورتريه 3'
+    image_path: '/media/ai-portraits/portrait-03.png'
+    webp_path: '/media/ai-portraits/portrait-03.webp'
+    sort_order: 3
+  - slug: 'portrait-04'
+    label: 'بورتريه 4'
+    image_path: '/media/ai-portraits/portrait-04.png'
+    webp_path: '/media/ai-portraits/portrait-04.webp'
+    sort_order: 4
+  - slug: 'portrait-05'
+    label: 'بورتريه 5'
+    image_path: '/media/ai-portraits/portrait-05.png'
+    webp_path: '/media/ai-portraits/portrait-05.webp'
+    sort_order: 5
+  - slug: 'portrait-06'
+    label: 'بورتريه 6'
+    image_path: '/media/ai-portraits/portrait-06.png'
+    webp_path: '/media/ai-portraits/portrait-06.webp'
+    sort_order: 6
+  - slug: 'portrait-07'
+    label: 'بورتريه 7'
+    image_path: '/media/ai-portraits/portrait-07.png'
+    webp_path: '/media/ai-portraits/portrait-07.webp'
+    sort_order: 7
+  - slug: 'portrait-08'
+    label: 'بورتريه 8'
+    image_path: '/media/ai-portraits/portrait-08.png'
+    webp_path: '/media/ai-portraits/portrait-08.webp'
+    sort_order: 8
+  - slug: 'portrait-09'
+    label: 'بورتريه 9'
+    image_path: '/media/ai-portraits/portrait-09.png'
+    webp_path: '/media/ai-portraits/portrait-09.webp'
+    sort_order: 9
+  - slug: 'portrait-10'
+    label: 'بورتريه 10'
+    image_path: '/media/ai-portraits/portrait-10.png'
+    webp_path: '/media/ai-portraits/portrait-10.webp'
+    sort_order: 10
+  - slug: 'portrait-11'
+    label: 'بورتريه 11'
+    image_path: '/media/ai-portraits/portrait-11.png'
+    webp_path: '/media/ai-portraits/portrait-11.webp'
+    sort_order: 11
+  - slug: 'portrait-12'
+    label: 'بورتريه 12'
+    image_path: '/media/ai-portraits/portrait-12.png'
+    webp_path: '/media/ai-portraits/portrait-12.webp'
+    sort_order: 12
+  - slug: 'portrait-13'
+    label: 'بورتريه 13'
+    image_path: '/media/ai-portraits/portrait-13.png'
+    webp_path: '/media/ai-portraits/portrait-13.webp'
+    sort_order: 13
+  - slug: 'portrait-14'
+    label: 'بورتريه 14'
+    image_path: '/media/ai-portraits/portrait-14.png'
+    webp_path: '/media/ai-portraits/portrait-14.webp'
+    sort_order: 14
+  - slug: 'portrait-15'
+    label: 'بورتريه 15'
+    image_path: '/media/ai-portraits/portrait-15.png'
+    webp_path: '/media/ai-portraits/portrait-15.webp'
+    sort_order: 15
+  - slug: 'portrait-16'
+    label: 'بورتريه 16'
+    image_path: '/media/ai-portraits/portrait-16.png'
+    webp_path: '/media/ai-portraits/portrait-16.webp'
+    sort_order: 16
+  - slug: 'portrait-17'
+    label: 'بورتريه 17'
+    image_path: '/media/ai-portraits/portrait-17.png'
+    webp_path: '/media/ai-portraits/portrait-17.webp'
+    sort_order: 17
+  - slug: 'portrait-18'
+    label: 'بورتريه 18'
+    image_path: '/media/ai-portraits/portrait-18.png'
+    webp_path: '/media/ai-portraits/portrait-18.webp'
+    sort_order: 18
+  - slug: 'portrait-19'
+    label: 'بورتريه 19'
+    image_path: '/media/ai-portraits/portrait-19.png'
+    webp_path: '/media/ai-portraits/portrait-19.webp'
+    sort_order: 19
+  - slug: 'portrait-20'
+    label: 'بورتريه 20'
+    image_path: '/media/ai-portraits/portrait-20.png'
+    webp_path: '/media/ai-portraits/portrait-20.webp'
+    sort_order: 20
+  - slug: 'portrait-21'
+    label: 'بورتريه 21'
+    image_path: '/media/ai-portraits/portrait-21.png'
+    webp_path: '/media/ai-portraits/portrait-21.webp'
+    sort_order: 21

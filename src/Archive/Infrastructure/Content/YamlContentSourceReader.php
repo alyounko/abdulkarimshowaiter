@@ -16,6 +16,8 @@ use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
 use Src\Archive\Domain\EditorialEssay\EditorialEssay;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
+use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Poetry\PoetryLetter;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 use Src\Archive\Domain\Text\ArabicTextNormalizer;
@@ -30,6 +32,10 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
 {
     private const PROFILE_FILENAME = 'profile.yaml';
 
+    private const ARTWORKS_FILENAME = 'artworks.yaml';
+
+    private const AI_PORTRAITS_FILENAME = 'ai-portraits.yaml';
+
     public function __construct(
         private FrontmatterParser $frontmatterParser = new FrontmatterParser,
     ) {}
@@ -43,18 +49,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
             throw new ContentSourceException(sprintf('Content file not found: %s', $path));
         }
 
-        try {
-            $parsed = Yaml::parseFile($path);
-        } catch (ParseException $exception) {
-            throw new ContentSourceException(
-                sprintf('Failed to parse YAML file %s: %s', $path, $exception->getMessage()),
-                previous: $exception,
-            );
-        }
-
-        if (! is_array($parsed)) {
-            throw new ContentSourceException(sprintf('Expected a YAML mapping in %s.', $path));
-        }
+        $parsed = $this->parseYamlMapping($path);
 
         try {
             $authorData = $this->requireArray($parsed, 'author_profile');
@@ -73,6 +68,68 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
                 previous: $exception,
             );
         }
+    }
+
+    /**
+     * @return list<GalleryItem>|null
+     */
+    public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+    {
+        $filename = match ($collection) {
+            GalleryCollection::Artwork => self::ARTWORKS_FILENAME,
+            GalleryCollection::AiPortrait => self::AI_PORTRAITS_FILENAME,
+        };
+
+        $path = rtrim($directory, '/\\').DIRECTORY_SEPARATOR.$filename;
+
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $parsed = $this->parseYamlMapping($path);
+        $rawItems = $this->requireArray($parsed, 'items');
+
+        $items = [];
+        $seenSlugs = [];
+        $seenSortOrders = [];
+
+        try {
+            foreach ($rawItems as $index => $entry) {
+                if (! is_array($entry)) {
+                    throw new ContentSourceException(sprintf('items[%s] in %s must be a mapping.', (string) $index, $path));
+                }
+
+                $item = new GalleryItem(
+                    collection: $collection,
+                    slug: $this->requireString($entry, 'slug'),
+                    label: $this->requireString($entry, 'label'),
+                    imagePath: $this->requireString($entry, 'image_path'),
+                    webpPath: $this->requireString($entry, 'webp_path'),
+                    sortOrder: $this->requireInt($entry, 'sort_order'),
+                );
+
+                if (isset($seenSlugs[$item->slug])) {
+                    throw new ContentSourceException(sprintf('Duplicate gallery slug "%s" in %s.', $item->slug, $path));
+                }
+
+                if (isset($seenSortOrders[$item->sortOrder])) {
+                    throw new ContentSourceException(sprintf('Duplicate gallery sort_order %d in %s.', $item->sortOrder, $path));
+                }
+
+                $seenSlugs[$item->slug] = true;
+                $seenSortOrders[$item->sortOrder] = true;
+                $items[] = $item;
+            }
+        } catch (InvalidArgumentException $exception) {
+            throw new ContentSourceException(
+                sprintf('Invalid gallery content in %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+
+        usort($items, static fn (GalleryItem $a, GalleryItem $b): int => $a->sortOrder <=> $b->sortOrder);
+
+        return $items;
     }
 
     /**
@@ -238,6 +295,27 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         $isMarkdown = strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'md';
 
         return $this->frontmatterParser->parse($raw, $isMarkdown, $filePath);
+    }
+
+    /**
+     * @return array<mixed, mixed>
+     */
+    private function parseYamlMapping(string $path): array
+    {
+        try {
+            $parsed = Yaml::parseFile($path);
+        } catch (ParseException $exception) {
+            throw new ContentSourceException(
+                sprintf('Failed to parse YAML file %s: %s', $path, $exception->getMessage()),
+                previous: $exception,
+            );
+        }
+
+        if (! is_array($parsed)) {
+            throw new ContentSourceException(sprintf('Expected a YAML mapping in %s.', $path));
+        }
+
+        return $parsed;
     }
 
     /**

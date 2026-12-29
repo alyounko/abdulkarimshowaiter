@@ -7,8 +7,12 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/css/about.css',
+                'resources/css/artworks.css',
+                'resources/css/contact.css',
                 'resources/css/privacy.css',
                 'resources/js/app.js',
+                'resources/js/artworks.js',
+                'resources/js/contact.js',
                 'resources/js/privacy.js',
             ],
             refresh: true,
