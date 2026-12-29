@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Src\Archive\Infrastructure\Http\Controller\AiPortraitsGalleryController;
+use Src\Archive\Infrastructure\Http\Controller\ArchiveSearchController;
 use Src\Archive\Infrastructure\Http\Controller\ArtworksGalleryController;
 use Src\Archive\Infrastructure\Http\Controller\AuthorProfileController;
 use Src\Archive\Infrastructure\Http\Controller\BooksController;
@@ -19,3 +20,5 @@ Route::get('/interviews', InterviewsController::class)->name('archive.interviews
 Route::get('/privacy', PrivacyPolicyController::class)->name('archive.privacy');
 Route::get('/artworks', ArtworksGalleryController::class)->name('archive.artworks');
 Route::get('/ai-portraits', AiPortraitsGalleryController::class)->name('archive.ai_portraits');
+Route::get('/api/search', ArchiveSearchController::class)->name('archive.api.search');
+Route::get('/search.php', ArchiveSearchController::class)->name('archive.legacy.search');
