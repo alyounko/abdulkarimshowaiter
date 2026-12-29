@@ -33,9 +33,41 @@ final readonly class PublicationView
         return '/publications/'.$this->slug.'/download';
     }
 
+    public function backPath(): string
+    {
+        return match ($this->type) {
+            PublicationType::Book => '/books',
+            PublicationType::Diwan => '/diwans',
+        };
+    }
+
+    public function backAriaLabel(): string
+    {
+        return match ($this->type) {
+            PublicationType::Book => 'العودة للكتب',
+            PublicationType::Diwan => 'العودة للدواوين',
+        };
+    }
+
     public function downloadFilename(): string
     {
-        return $this->title.'.pdf';
+        $cleaned = preg_replace('/[^\p{L}\p{N}\s\-\.]/u', '', $this->title);
+        $normalized = trim((string) preg_replace('/\s+/u', ' ', (string) $cleaned));
+
+        if ($normalized === '' || $normalized === '.') {
+            $normalized = $this->slug;
+        }
+
+        if (preg_match('/\.pdf$/i', $normalized) !== 1) {
+            $normalized .= '.pdf';
+        }
+
+        return $normalized;
+    }
+
+    public function asciiDownloadFilename(): string
+    {
+        return $this->slug.'.pdf';
     }
 
     public function coverFallbackMimeType(): string
