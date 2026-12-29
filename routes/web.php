@@ -2,20 +2,49 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ResolveViewMode;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Src\Archive\Infrastructure\Http\Controller\AiPortraitsGalleryController;
+use Src\Archive\Infrastructure\Http\Controller\ArticleShowController;
+use Src\Archive\Infrastructure\Http\Controller\ArticlesIndexController;
 use Src\Archive\Infrastructure\Http\Controller\ArtworksGalleryController;
 use Src\Archive\Infrastructure\Http\Controller\AuthorProfileController;
 use Src\Archive\Infrastructure\Http\Controller\BooksController;
 use Src\Archive\Infrastructure\Http\Controller\DiwansController;
 use Src\Archive\Infrastructure\Http\Controller\InterviewsController;
+use Src\Archive\Infrastructure\Http\Controller\LegacyWritingsFeedApiController;
 use Src\Archive\Infrastructure\Http\Controller\PrivacyPolicyController;
+use Src\Archive\Infrastructure\Http\Controller\WritingsFeedApiController;
 
 Route::view('/', 'pages.shell')->name('home');
 Route::get('/about', AuthorProfileController::class)->name('archive.about');
+Route::get('/articles', ArticlesIndexController::class)->name('archive.articles.index');
+Route::get('/articles/{slug}', ArticleShowController::class)->name('archive.articles.show');
 Route::get('/books', BooksController::class)->name('archive.books');
 Route::get('/diwans', DiwansController::class)->name('archive.diwans');
 Route::get('/interviews', InterviewsController::class)->name('archive.interviews');
 Route::get('/privacy', PrivacyPolicyController::class)->name('archive.privacy');
 Route::get('/artworks', ArtworksGalleryController::class)->name('archive.artworks');
 Route::get('/ai-portraits', AiPortraitsGalleryController::class)->name('archive.ai_portraits');
+
+$statelessJsonExcludedMiddleware = [
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    ShareErrorsFromSession::class,
+    PreventRequestForgery::class,
+    ResolveViewMode::class,
+];
+
+Route::get('/api/articles', WritingsFeedApiController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.api.articles');
+
+Route::get('/api.php', LegacyWritingsFeedApiController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.api.legacy_articles');

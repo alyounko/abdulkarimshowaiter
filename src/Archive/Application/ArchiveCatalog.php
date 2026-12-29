@@ -36,4 +36,13 @@ interface ArchiveCatalog
      * @return list<InterviewView>
      */
     public function interviews(): array;
+
+    /**
+     * @return list<ArticleSummaryView>
+     */
+    public function articles(): array;
+
+    public function articleBySlug(string $slug): ?ArticleView;
+
+    public function writingsPage(int $page, int $perPage = 12): WritingsPageView;
 }

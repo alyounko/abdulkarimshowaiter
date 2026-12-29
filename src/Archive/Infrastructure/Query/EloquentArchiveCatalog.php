@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Src\Archive\Infrastructure\Query;
 
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\ArticleSummaryView;
+use Src\Archive\Application\ArticleView;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\WritingCardView;
+use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Publication\PublicationType;
+use Src\Archive\Infrastructure\Persistence\Model\ArticleRecord;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
 use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
@@ -136,6 +143,122 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
         }
 
         return $views;
+    }
+
+    /**
+     * @return list<ArticleSummaryView>
+     */
+    public function articles(): array
+    {
+        $records = ArticleRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $views = [];
+
+        foreach ($records as $record) {
+            $views[] = new ArticleSummaryView(
+                slug: $record->slug,
+                title: $record->title,
+                excerpt: $record->excerpt,
+                sortOrder: $record->sort_order,
+                publishedDate: $record->published_at?->format('Y/m/d'),
+                url: '/articles/'.$record->slug,
+            );
+        }
+
+        return $views;
+    }
+
+    public function articleBySlug(string $slug): ?ArticleView
+    {
+        $record = ArticleRecord::query()
+            ->where('slug', $slug)
+            ->first();
+
+        if (! $record instanceof ArticleRecord) {
+            return null;
+        }
+
+        return new ArticleView(
+            slug: $record->slug,
+            title: $record->title,
+            bodyHtml: $record->body_html,
+            excerpt: $record->excerpt,
+            authorSignature: $record->author_signature,
+            publishedDate: $record->published_at?->format('Y/m/d'),
+            sortOrder: $record->sort_order,
+        );
+    }
+
+    public function writingsPage(int $page, int $perPage = 12): WritingsPageView
+    {
+        $normalizedPage = max(1, $page);
+        $normalizedPerPage = max(1, $perPage);
+        $offset = ($normalizedPage - 1) * $normalizedPerPage;
+
+        $articlesQuery = DB::table('archive_articles')->select([
+            'id',
+            'slug',
+            'title',
+            'excerpt',
+            'published_at',
+            'sort_order',
+            DB::raw("'article' as kind"),
+        ]);
+
+        $essaysQuery = DB::table('archive_editorial_essays')->select([
+            'id',
+            'slug',
+            'title',
+            'excerpt',
+            'published_at',
+            DB::raw('0 as sort_order'),
+            DB::raw("'editorial_essay' as kind"),
+        ]);
+
+        $unionQuery = $articlesQuery->unionAll($essaysQuery);
+
+        $total = DB::query()->fromSub($unionQuery, 'writings')->count();
+
+        $rows = DB::query()
+            ->fromSub($unionQuery, 'writings')
+            ->orderByRaw('CASE WHEN published_at IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderByDesc('published_at')
+            ->orderBy('sort_order')
+            ->orderBy('kind')
+            ->orderBy('id')
+            ->offset($offset)
+            ->limit($normalizedPerPage)
+            ->get();
+
+        $items = [];
+        foreach ($rows as $row) {
+            $slug = (string) $row->slug;
+            $kind = $row->kind === 'editorial_essay' ? 'editorial_essay' : 'article';
+            $publishedAtRaw = $row->published_at;
+            $publishedDate = is_string($publishedAtRaw) && $publishedAtRaw !== ''
+                ? Carbon::parse($publishedAtRaw)->format('Y/m/d')
+                : null;
+
+            $items[] = new WritingCardView(
+                slug: $slug,
+                title: (string) $row->title,
+                excerpt: (string) $row->excerpt,
+                publishedDate: $publishedDate,
+                url: $kind === 'editorial_essay' ? '/essays/'.$slug : '/articles/'.$slug,
+                kind: $kind,
+            );
+        }
+
+        return new WritingsPageView(
+            items: $items,
+            page: $normalizedPage,
+            perPage: $normalizedPerPage,
+            total: $total,
+            hasMore: ($offset + count($items)) < $total,
+        );
     }
 
     /**

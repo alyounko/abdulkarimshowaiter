@@ -5,12 +5,16 @@ declare(strict_types=1);
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\ArticleSummaryView;
+use Src\Archive\Application\ArticleView;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\WritingCardView;
+use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
 
@@ -35,6 +39,12 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
         public int $interviewsCalls = 0;
 
+        public int $articlesCalls = 0;
+
+        public int $articleSlugCalls = 0;
+
+        public int $writingsPageCalls = 0;
+
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
@@ -55,6 +65,14 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
         /** @var list<InterviewView> */
         public array $interviews = [];
+
+        /** @var list<ArticleSummaryView> */
+        public array $articles = [];
+
+        public ?ArticleView $articleBySlug = null;
+
+        /** @var array<int, WritingsPageView> */
+        public array $writingsPages = [];
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -111,6 +129,34 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
             return $this->interviews;
         }
+
+        public function articles(): array
+        {
+            $this->articlesCalls++;
+
+            return $this->articles;
+        }
+
+        public function articleBySlug(string $slug): ?ArticleView
+        {
+            $this->articleSlugCalls++;
+
+            return $this->articleBySlug !== null && $this->articleBySlug->slug === $slug ? $this->articleBySlug : null;
+        }
+
+        public function writingsPage(int $page, int $perPage = 12): WritingsPageView
+        {
+            $this->writingsPageCalls++;
+            $normalizedPage = max(1, $page);
+
+            return $this->writingsPages[$normalizedPage] ?? new WritingsPageView(
+                items: [],
+                page: $normalizedPage,
+                perPage: max(1, $perPage),
+                total: 0,
+                hasMore: false,
+            );
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
@@ -147,6 +193,24 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
     expect($catalog->interviews())->toBe([])
         ->and($catalog->interviews())->toBe([])
         ->and($inner->interviewsCalls)->toBe(1);
+
+    expect($catalog->articles())->toBe([])
+        ->and($catalog->articles())->toBe([])
+        ->and($inner->articlesCalls)->toBe(1);
+
+    // Unknown article slug misses must NOT be cached to prevent cache flooding
+    expect($catalog->articleBySlug('non-existent-slug'))->toBeNull()
+        ->and($catalog->articleBySlug('non-existent-slug'))->toBeNull()
+        ->and($inner->articleSlugCalls)->toBe(2);
+
+    // Empty page 1 is cached, while out-of-range empty pages are not cached
+    expect($catalog->writingsPage(1)->items)->toBe([])
+        ->and($catalog->writingsPage(1)->items)->toBe([])
+        ->and($inner->writingsPageCalls)->toBe(1);
+
+    expect($catalog->writingsPage(99)->items)->toBe([])
+        ->and($catalog->writingsPage(99)->items)->toBe([])
+        ->and($inner->writingsPageCalls)->toBe(3);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -223,6 +287,44 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         ),
     ];
 
+    $inner->articles = [
+        new ArticleSummaryView(
+            slug: 'yahya-ahmed-al-shuaibi',
+            title: 'الفقيد يحيى أحمد الشعيبي',
+            excerpt: 'وُلد في قرية طبيع...',
+            sortOrder: 1,
+            publishedDate: '2025/02/13',
+            url: '/articles/yahya-ahmed-al-shuaibi',
+        ),
+    ];
+
+    $inner->articleBySlug = new ArticleView(
+        slug: 'yahya-ahmed-al-shuaibi',
+        title: 'الفقيد يحيى أحمد الشعيبي',
+        bodyHtml: '<p>نص المقال</p>',
+        excerpt: 'وُلد في قرية طبيع...',
+        authorSignature: 'د.عبد الكريم الشويطر',
+        publishedDate: '2025/02/13',
+        sortOrder: 1,
+    );
+
+    $inner->writingsPages[1] = new WritingsPageView(
+        items: [
+            new WritingCardView(
+                slug: 'dirasah-naqdiyah',
+                title: 'دراسة نقدية',
+                excerpt: 'مقتطف...',
+                publishedDate: '2025/08/22',
+                url: '/essays/dirasah-naqdiyah',
+                kind: 'editorial_essay',
+            ),
+        ],
+        page: 1,
+        perPage: 12,
+        total: 35,
+        hasMore: true,
+    );
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -250,7 +352,17 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         ->and($inner->aiPortraitsCalls)->toBe(2)
         ->and($catalog->interviews())->toHaveCount(1)
         ->and($catalog->interviews()[0]->youtubeId)->toBe('i3TO7dkGChQ')
-        ->and($inner->interviewsCalls)->toBe(2);
+        ->and($inner->interviewsCalls)->toBe(2)
+        ->and($catalog->articles())->toHaveCount(1)
+        ->and($catalog->articles()[0]->slug)->toBe('yahya-ahmed-al-shuaibi')
+        ->and($catalog->articles())->toHaveCount(1)
+        ->and($inner->articlesCalls)->toBe(2)
+        ->and($catalog->articleBySlug('yahya-ahmed-al-shuaibi')?->title)->toBe('الفقيد يحيى أحمد الشعيبي')
+        ->and($catalog->articleBySlug('yahya-ahmed-al-shuaibi')?->title)->toBe('الفقيد يحيى أحمد الشعيبي')
+        ->and($inner->articleSlugCalls)->toBe(3)
+        ->and($catalog->writingsPage(1)->total)->toBe(35)
+        ->and($catalog->writingsPage(1)->items)->toHaveCount(1)
+        ->and($inner->writingsPageCalls)->toBe(4);
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);
