@@ -7,8 +7,10 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/css/about.css',
+                'resources/css/interviews.css',
                 'resources/css/privacy.css',
                 'resources/js/app.js',
+                'resources/js/interviews.js',
                 'resources/js/privacy.js',
             ],
             refresh: true,

@@ -7,8 +7,10 @@ namespace Src\Archive\Infrastructure\Query;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
+use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 
 final readonly class EloquentArchiveCatalog implements ArchiveCatalog
@@ -64,5 +66,30 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             bodyHtml: $record->body_html,
             plainText: $record->plain_text,
         );
+    }
+
+    /**
+     * @return list<InterviewView>
+     */
+    public function interviews(): array
+    {
+        $records = InterviewRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $views = [];
+
+        foreach ($records as $record) {
+            $views[] = new InterviewView(
+                youtubeId: $record->youtube_id,
+                title: $record->title,
+                description: $record->description,
+                startSeconds: $record->start_seconds,
+                sortOrder: $record->sort_order,
+            );
+        }
+
+        return $views;
     }
 }

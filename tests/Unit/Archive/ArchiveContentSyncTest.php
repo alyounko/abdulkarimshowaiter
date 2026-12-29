@@ -12,6 +12,8 @@ use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
+use Src\Archive\Domain\Interview\Interview;
+use Src\Archive\Domain\Interview\YouTubeVideoId;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 
 function makeSampleProfileBundle(): ProfileContentBundle
@@ -43,17 +45,46 @@ function makeSampleProfileBundle(): ProfileContentBundle
     return new ProfileContentBundle($author, $policy);
 }
 
-it('reads profile content, upserts it, and invalidates the catalog cache', function (): void {
+/**
+ * @return list<Interview>
+ */
+function makeSampleInterviews(): array
+{
+    return [
+        new Interview(
+            youtubeId: new YouTubeVideoId('VchLP1GqaNY'),
+            title: 'لقاء مع قناة اليمن اليوم',
+            description: 'لقاء مع د. عبد الكريم الشويطر على قناة اليمن اليوم',
+            startSeconds: null,
+            sortOrder: 1,
+        ),
+        new Interview(
+            youtubeId: new YouTubeVideoId('i3TO7dkGChQ'),
+            title: 'مقابلة الأديب الشاعر والطبيب عبدالكريم الشويطر (2)',
+            description: 'الجزء الثاني من المقابلة',
+            startSeconds: 45,
+            sortOrder: 2,
+        ),
+    ];
+}
+
+it('reads profile content and interviews, persists them, and invalidates the catalog cache', function (): void {
     $bundle = makeSampleProfileBundle();
+    $interviews = makeSampleInterviews();
     $readDirectories = [];
-    $written = [];
+    $writtenProfiles = [];
+    $writtenInterviews = [];
     $invalidations = 0;
 
-    $reader = new class($bundle, $readDirectories) implements ContentSourceReader
+    $reader = new class($bundle, $interviews, $readDirectories) implements ContentSourceReader
     {
-        /** @param list<string> $readDirectories */
+        /**
+         * @param  list<Interview>|null  $interviews
+         * @param  list<string>  $readDirectories
+         */
         public function __construct(
             private readonly ProfileContentBundle $bundle,
+            private readonly ?array $interviews,
             public array &$readDirectories,
         ) {}
 
@@ -63,16 +94,32 @@ it('reads profile content, upserts it, and invalidates the catalog cache', funct
 
             return $this->bundle;
         }
+
+        public function readInterviews(string $directory): ?array
+        {
+            return $this->interviews;
+        }
     };
 
-    $writer = new class($written) implements ArchiveContentWriter
+    $writer = new class($writtenProfiles, $writtenInterviews) implements ArchiveContentWriter
     {
-        /** @param list<array{author: AuthorProfile, policy: PrivacyPolicy}> $written */
-        public function __construct(public array &$written) {}
+        /**
+         * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $writtenProfiles
+         * @param  list<list<Interview>>  $writtenInterviews
+         */
+        public function __construct(
+            public array &$writtenProfiles,
+            public array &$writtenInterviews,
+        ) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
         {
-            $this->written[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
+            $this->writtenProfiles[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
+        }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->writtenInterviews[] = $interviews;
         }
     };
 
@@ -92,17 +139,21 @@ it('reads profile content, upserts it, and invalidates the catalog cache', funct
 
     expect($report->authorProfileSynced)->toBeTrue()
         ->and($report->privacyPolicySynced)->toBeTrue()
+        ->and($report->interviewsSynced)->toBe(2)
         ->and($report->sourceDirectory)->toBe('/archive/content')
         ->and($readDirectories)->toBe(['/archive/content'])
-        ->and($written)->toHaveCount(1)
-        ->and($written[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
-        ->and($written[0]['policy']->title)->toBe('سياسة الخصوصية')
+        ->and($writtenProfiles)->toHaveCount(1)
+        ->and($writtenProfiles[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
+        ->and($writtenProfiles[0]['policy']->title)->toBe('سياسة الخصوصية')
+        ->and($writtenInterviews)->toHaveCount(1)
+        ->and($writtenInterviews[0])->toHaveCount(2)
         ->and($invalidations)->toBe(1);
 });
 
-it('accepts an explicit directory override when syncing', function (): void {
+it('accepts an explicit directory override and skips interview persistence when interviews source is absent', function (): void {
     $bundle = makeSampleProfileBundle();
     $readDirectories = [];
+    $interviewWrites = 0;
 
     $reader = new class($bundle, $readDirectories) implements ContentSourceReader
     {
@@ -118,11 +169,23 @@ it('accepts an explicit directory override when syncing', function (): void {
 
             return $this->bundle;
         }
+
+        public function readInterviews(string $directory): ?array
+        {
+            return null;
+        }
     };
 
-    $writer = new class implements ArchiveContentWriter
+    $writer = new class($interviewWrites) implements ArchiveContentWriter
     {
+        public function __construct(public int &$interviewWrites) {}
+
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void {}
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->interviewWrites++;
+        }
     };
 
     $invalidator = new class implements ArchiveCacheInvalidator
@@ -135,7 +198,9 @@ it('accepts an explicit directory override when syncing', function (): void {
     $report = $sync->sync('/custom/content');
 
     expect($report->sourceDirectory)->toBe('/custom/content')
-        ->and($readDirectories)->toBe(['/custom/content']);
+        ->and($report->interviewsSynced)->toBe(0)
+        ->and($readDirectories)->toBe(['/custom/content'])
+        ->and($interviewWrites)->toBe(0);
 });
 
 it('does not write or invalidate cache when reading content fails', function (): void {
@@ -148,6 +213,11 @@ it('does not write or invalidate cache when reading content fails', function ():
         {
             throw new ContentSourceException('Missing profile.yaml');
         }
+
+        public function readInterviews(string $directory): ?array
+        {
+            return null;
+        }
     };
 
     $writer = new class($writes) implements ArchiveContentWriter
@@ -155,6 +225,11 @@ it('does not write or invalidate cache when reading content fails', function ():
         public function __construct(public int &$writes) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        {
+            $this->writes++;
+        }
+
+        public function syncInterviews(array $interviews): void
         {
             $this->writes++;
         }
@@ -173,6 +248,58 @@ it('does not write or invalidate cache when reading content fails', function ():
     $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
 
     expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Missing profile.yaml');
+    expect($writes)->toBe(0)
+        ->and($invalidations)->toBe(0);
+});
+
+it('does not write profile content or invalidate cache when reading interviews fails', function (): void {
+    $bundle = makeSampleProfileBundle();
+    $writes = 0;
+    $invalidations = 0;
+
+    $reader = new class($bundle) implements ContentSourceReader
+    {
+        public function __construct(private readonly ProfileContentBundle $bundle) {}
+
+        public function readProfileContent(string $directory): ProfileContentBundle
+        {
+            return $this->bundle;
+        }
+
+        public function readInterviews(string $directory): ?array
+        {
+            throw new ContentSourceException('Invalid YouTube ID in interviews.yaml');
+        }
+    };
+
+    $writer = new class($writes) implements ArchiveContentWriter
+    {
+        public function __construct(public int &$writes) {}
+
+        public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        {
+            $this->writes++;
+        }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->writes++;
+        }
+    };
+
+    $invalidator = new class($invalidations) implements ArchiveCacheInvalidator
+    {
+        public function __construct(public int &$invalidations) {}
+
+        public function invalidate(): void
+        {
+            $this->invalidations++;
+        }
+    };
+
+    $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
+
+    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid YouTube ID in interviews.yaml');
     expect($writes)->toBe(0)
         ->and($invalidations)->toBe(0);
 });

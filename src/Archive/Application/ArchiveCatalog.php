@@ -9,4 +9,9 @@ interface ArchiveCatalog
     public function authorProfile(): ?AuthorProfileView;
 
     public function privacyPolicy(): ?PrivacyPolicyView;
+
+    /**
+     * @return list<InterviewView>
+     */
+    public function interviews(): array;
 }

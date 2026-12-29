@@ -24,11 +24,18 @@ final readonly class ArchiveContentSync
             : $this->defaultContentDirectory;
 
         $bundle = $this->reader->readProfileContent($resolvedDirectory);
+        $interviews = $this->reader->readInterviews($resolvedDirectory);
 
         $this->writer->upsertProfileContent(
             $bundle->authorProfile,
             $bundle->privacyPolicy,
         );
+
+        $interviewsSynced = 0;
+        if ($interviews !== null) {
+            $this->writer->syncInterviews($interviews);
+            $interviewsSynced = count($interviews);
+        }
 
         $this->cacheInvalidator->invalidate();
 
@@ -36,6 +43,7 @@ final readonly class ArchiveContentSync
             authorProfileSynced: true,
             privacyPolicySynced: true,
             sourceDirectory: $resolvedDirectory,
+            interviewsSynced: $interviewsSynced,
         );
     }
 }

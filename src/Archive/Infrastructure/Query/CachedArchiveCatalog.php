@@ -7,6 +7,7 @@ namespace Src\Archive\Infrastructure\Query;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
+use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
 
@@ -46,6 +47,21 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached instanceof PrivacyPolicyView ? $cached : null;
+    }
+
+    /**
+     * @return list<InterviewView>
+     */
+    public function interviews(): array
+    {
+        /** @var list<InterviewView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('interviews'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->interviews(),
+        );
+
+        return $cached;
     }
 
     public function invalidate(): void
