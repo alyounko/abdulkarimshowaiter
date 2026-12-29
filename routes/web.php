@@ -21,6 +21,8 @@ use Src\Archive\Infrastructure\Http\Controller\EditorialEssayController;
 use Src\Archive\Infrastructure\Http\Controller\InterviewsController;
 use Src\Archive\Infrastructure\Http\Controller\LegacyWritingsFeedApiController;
 use Src\Archive\Infrastructure\Http\Controller\LiteratureHubController;
+use Src\Archive\Infrastructure\Http\Controller\PoetryAnthologyController;
+use Src\Archive\Infrastructure\Http\Controller\PoetryLetterController;
 use Src\Archive\Infrastructure\Http\Controller\PrivacyPolicyController;
 use Src\Archive\Infrastructure\Http\Controller\PublicationDownloadController;
 use Src\Archive\Infrastructure\Http\Controller\PublicationReaderController;
@@ -33,6 +35,8 @@ Route::get('/articles', ArticlesIndexController::class)->name('archive.articles.
 Route::get('/articles/{slug}', ArticleShowController::class)->name('archive.articles.show');
 Route::get('/books', BooksController::class)->name('archive.books');
 Route::get('/diwans', DiwansController::class)->name('archive.diwans');
+Route::get('/poems', PoetryAnthologyController::class)->name('archive.poems.index');
+Route::get('/poems/{letter}', PoetryLetterController::class)->name('archive.poems.show');
 Route::get('/publications/{slug}/read', PublicationReaderController::class)
     ->where('slug', '[a-z0-9-]+')
     ->name('archive.publications.read');

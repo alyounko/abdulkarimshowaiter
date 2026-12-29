@@ -13,6 +13,8 @@ use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
+use Src\Archive\Application\PoetryLetterSummaryView;
+use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
 use Src\Archive\Application\WritingCardView;
@@ -48,6 +50,10 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
 
         public int $writingsPageCalls = 0;
 
+        public int $poetryLettersCalls = 0;
+
+        public int $poetryLetterSlugCalls = 0;
+
         public int $editorialEssaysCalls = 0;
 
         public int $editorialEssaysForHubCalls = 0;
@@ -82,6 +88,11 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
 
         /** @var array<int, WritingsPageView> */
         public array $writingsPages = [];
+
+        /** @var list<PoetryLetterSummaryView> */
+        public array $poetryLetters = [];
+
+        public ?PoetryLetterView $poetryLetterBySlug = null;
 
         /** @var list<EditorialEssaySummaryView> */
         public array $editorialEssays = [];
@@ -172,6 +183,22 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
             );
         }
 
+        public function poetryLetters(): array
+        {
+            $this->poetryLettersCalls++;
+
+            return $this->poetryLetters;
+        }
+
+        public function poetryLetterBySlug(string $slug): ?PoetryLetterView
+        {
+            $this->poetryLetterSlugCalls++;
+
+            return $this->poetryLetterBySlug !== null && $this->poetryLetterBySlug->slug === $slug
+                ? $this->poetryLetterBySlug
+                : null;
+        }
+
         public function editorialEssays(): array
         {
             $this->editorialEssaysCalls++;
@@ -249,6 +276,15 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
     expect($catalog->writingsPage(99)->items)->toBe([])
         ->and($catalog->writingsPage(99)->items)->toBe([])
         ->and($inner->writingsPageCalls)->toBe(3);
+
+    expect($catalog->poetryLetters())->toBe([])
+        ->and($catalog->poetryLetters())->toBe([])
+        ->and($inner->poetryLettersCalls)->toBe(1);
+
+    // Unknown Poetry Letter slugs must NOT be cached to prevent cache pollution
+    expect($catalog->poetryLetterBySlug('alif'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('alif'))->toBeNull()
+        ->and($inner->poetryLetterSlugCalls)->toBe(2);
 
     expect($catalog->editorialEssays())->toBe([])
         ->and($catalog->editorialEssays())->toBe([])
@@ -375,6 +411,23 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         hasMore: true,
     );
 
+    $inner->poetryLetters = [
+        new PoetryLetterSummaryView(
+            slug: 'alif',
+            letterName: 'الألف',
+            title: 'حرف الألف',
+            sortOrder: 1,
+            url: '/poems/alif',
+        ),
+    ];
+
+    $inner->poetryLetterBySlug = new PoetryLetterView(
+        slug: 'alif',
+        letterName: 'الألف',
+        title: 'حرف الألف',
+        bodyHtml: '<pre class="poem-verse">أتاني أبيت اللعن ** ** وتلك التي</pre>',
+        sortOrder: 1,
+    );
     $inner->editorialEssays = [
         new EditorialEssaySummaryView(
             slug: 'taqdimat',
@@ -433,6 +486,16 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($catalog->writingsPage(1)->total)->toBe(35)
         ->and($catalog->writingsPage(1)->items)->toHaveCount(1)
         ->and($inner->writingsPageCalls)->toBe(4)
+        ->and($catalog->poetryLetters())->toHaveCount(1)
+        ->and($catalog->poetryLetters()[0]->slug)->toBe('alif')
+        ->and($catalog->poetryLetters()[0]->url)->toBe('/poems/alif')
+        ->and($inner->poetryLettersCalls)->toBe(2)
+        ->and($catalog->poetryLetterBySlug('alif')?->title)->toBe('حرف الألف')
+        ->and($catalog->poetryLetterBySlug('alif')?->title)->toBe('حرف الألف')
+        ->and($inner->poetryLetterSlugCalls)->toBe(3)
+        ->and($catalog->poetryLetterBySlug('unknown-letter'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('unknown-letter'))->toBeNull()
+        ->and($inner->poetryLetterSlugCalls)->toBe(5)
         ->and($catalog->editorialEssays())->toHaveCount(1)
         ->and($catalog->editorialEssays()[0]->url)->toBe('/essays/taqdimat')
         ->and($catalog->editorialEssays())->toHaveCount(1)

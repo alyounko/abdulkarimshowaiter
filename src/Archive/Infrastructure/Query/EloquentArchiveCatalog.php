@@ -15,6 +15,8 @@ use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
+use Src\Archive\Application\PoetryLetterSummaryView;
+use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
 use Src\Archive\Application\WritingCardView;
@@ -27,6 +29,7 @@ use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
 use Src\Archive\Infrastructure\Persistence\Model\EditorialEssayRecord;
 use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
+use Src\Archive\Infrastructure\Persistence\Model\PoetryLetterRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PublicationRecord;
 
@@ -262,6 +265,50 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             perPage: $normalizedPerPage,
             total: $total,
             hasMore: ($offset + count($items)) < $total,
+        );
+    }
+
+    /**
+     * @return list<PoetryLetterSummaryView>
+     */
+    public function poetryLetters(): array
+    {
+        $records = PoetryLetterRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $views = [];
+
+        foreach ($records as $record) {
+            $views[] = new PoetryLetterSummaryView(
+                slug: $record->slug,
+                letterName: $record->letter_name,
+                title: $record->title,
+                sortOrder: $record->sort_order,
+                url: '/poems/'.$record->slug,
+            );
+        }
+
+        return $views;
+    }
+
+    public function poetryLetterBySlug(string $slug): ?PoetryLetterView
+    {
+        $record = PoetryLetterRecord::query()
+            ->where('slug', $slug)
+            ->first();
+
+        if (! $record instanceof PoetryLetterRecord || $record->slug !== $slug) {
+            return null;
+        }
+
+        return new PoetryLetterView(
+            slug: $record->slug,
+            letterName: $record->letter_name,
+            title: $record->title,
+            bodyHtml: $record->body_html,
+            sortOrder: $record->sort_order,
         );
     }
 
