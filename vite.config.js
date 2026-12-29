@@ -19,6 +19,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/artworks.js',
                 'resources/js/contact.js',
+                'resources/js/home.js',
+                'resources/js/home-scroll.js',
                 'resources/js/interviews.js',
                 'resources/js/literature.js',
                 'resources/js/privacy.js',

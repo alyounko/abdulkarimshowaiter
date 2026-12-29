@@ -14,6 +14,8 @@ use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
+use Src\Archive\Application\HomeHubCardView;
+use Src\Archive\Application\HomePageView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PoetryLetterSummaryView;
 use Src\Archive\Application\PoetryLetterView;
@@ -35,6 +37,27 @@ use Src\Archive\Infrastructure\Persistence\Model\PublicationRecord;
 
 final readonly class EloquentArchiveCatalog implements ArchiveCatalog
 {
+    public function homePage(): HomePageView
+    {
+        $authorProfile = $this->authorProfile();
+        $artworksCount = GalleryItemRecord::query()
+            ->where('collection', GalleryCollection::Artwork->value)
+            ->count();
+        $writingsCount = ArticleRecord::query()->count() + EditorialEssayRecord::query()->count();
+
+        $careerStats = $authorProfile !== null
+            ? $this->resolveHomeCareerStats($authorProfile->careerStats, $artworksCount)
+            : [];
+
+        return new HomePageView(
+            authorProfile: $authorProfile,
+            artworksCount: $artworksCount,
+            writingsCount: $writingsCount,
+            careerStats: $careerStats,
+            hubCards: $this->defaultHomeHubCards(),
+        );
+    }
+
     public function authorProfile(): ?AuthorProfileView
     {
         $record = AuthorProfileRecord::query()
@@ -440,5 +463,60 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
                 ))
                 ->all(),
         );
+    }
+
+    /**
+     * @param  list<CareerStatView>  $profileStats
+     * @return list<CareerStatView>
+     */
+    private function resolveHomeCareerStats(array $profileStats, int $liveArtworksCount): array
+    {
+        return array_map(
+            static function (CareerStatView $stat) use ($liveArtworksCount): CareerStatView {
+                if ($stat->icon === 'fas fa-palette' || $stat->label === 'لوحة فنية') {
+                    return new CareerStatView(
+                        label: $stat->label,
+                        value: $liveArtworksCount,
+                        icon: $stat->icon,
+                    );
+                }
+
+                return $stat;
+            },
+            $profileStats,
+        );
+    }
+
+    /**
+     * @return list<HomeHubCardView>
+     */
+    private function defaultHomeHubCards(): array
+    {
+        return [
+            new HomeHubCardView(
+                title: 'الأدب',
+                description: 'تصفح المجموعات الشعرية والأعمال الأدبية، حيث تتجلى الكلمة وتزهر المعاني.',
+                url: '/literature',
+                imageFallbackPath: '/media/publications/mahrajan-al-huruf-cover.png',
+                imageWebpPath: '/media/publications/mahrajan-al-huruf-cover.webp',
+                imageAlt: 'الأدب',
+            ),
+            new HomeHubCardView(
+                title: 'الفن التشكيلي',
+                description: 'لوحات فنية تشكيلية من إبداع الطبيب الشاعر الفنان، تعبر عن جماليات الطبيعة والوجدان.',
+                url: '/artworks',
+                imageFallbackPath: '/media/artworks/artwork-01.png',
+                imageWebpPath: '/media/artworks/artwork-01.webp',
+                imageAlt: 'الفن التشكيلي',
+            ),
+            new HomeHubCardView(
+                title: 'تحوُّلات فنية بالذكاء الاصطناعي',
+                description: 'بورتريهات مُتقَنة خلّفها لقاء بين فن الدكتور وإمكانيات الذكاء الاصطناعي.',
+                url: '/ai-portraits',
+                imageFallbackPath: '/media/ai-portraits/portrait-01.png',
+                imageWebpPath: '/media/ai-portraits/portrait-01.webp',
+                imageAlt: 'تحوُّلات فنية بالذكاء الاصطناعي',
+            ),
+        ];
     }
 }

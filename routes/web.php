@@ -18,6 +18,7 @@ use Src\Archive\Infrastructure\Http\Controller\AuthorProfileController;
 use Src\Archive\Infrastructure\Http\Controller\BooksController;
 use Src\Archive\Infrastructure\Http\Controller\DiwansController;
 use Src\Archive\Infrastructure\Http\Controller\EditorialEssayController;
+use Src\Archive\Infrastructure\Http\Controller\HomeController;
 use Src\Archive\Infrastructure\Http\Controller\InterviewsController;
 use Src\Archive\Infrastructure\Http\Controller\LegacyWritingsFeedApiController;
 use Src\Archive\Infrastructure\Http\Controller\LiteratureHubController;
@@ -28,7 +29,7 @@ use Src\Archive\Infrastructure\Http\Controller\PublicationDownloadController;
 use Src\Archive\Infrastructure\Http\Controller\PublicationReaderController;
 use Src\Archive\Infrastructure\Http\Controller\WritingsFeedApiController;
 
-Route::view('/', 'pages.shell')->name('home');
+Route::get('/', HomeController::class)->name('archive.home');
 Route::get('/about', AuthorProfileController::class)->name('archive.about');
 Route::get('/literature', LiteratureHubController::class)->name('archive.literature');
 Route::get('/articles', ArticlesIndexController::class)->name('archive.articles.index');

@@ -1,0 +1,145 @@
+/**
+ * home.js — Homepage writings feed loader.
+ * Consumes GET /api/articles?page={n} and renders canonical article/essay cards.
+ */
+
+let currentPage = 1;
+let isLoading = false;
+let hasMoreItems = true;
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function resolveCanonicalUrl(item) {
+    if (typeof item.url === 'string' && item.url.startsWith('/')) {
+        return item.url;
+    }
+
+    if (typeof item.slug === 'string' && item.slug.length > 0) {
+        const prefix = item.kind === 'editorial_essay' ? '/essays/' : '/articles/';
+        return `${prefix}${encodeURIComponent(item.slug)}`;
+    }
+
+    return '/articles';
+}
+
+function buildWritingCard(item) {
+    const col = document.createElement('div');
+    col.className = 'col-lg-4 col-md-6 mb-4';
+
+    const safeUrl = escapeHtml(resolveCanonicalUrl(item));
+    const safeTitle = escapeHtml(item.title || 'بدون عنوان');
+    const safeExcerpt = escapeHtml(item.excerpt || '');
+    const dateHtml = item.published_date
+        ? `<div class="small text-muted mb-2"><i class="far fa-calendar-alt ms-1"></i> ${escapeHtml(item.published_date)}</div>`
+        : '';
+
+    col.innerHTML = `
+        <div class="article-card card h-100">
+            <div class="card-body d-flex flex-column">
+                ${dateHtml}
+                <h3 class="card-title h5">
+                    <a href="${safeUrl}">${safeTitle}</a>
+                </h3>
+                <p class="card-text text-muted flex-grow-1">${safeExcerpt}</p>
+                <div class="mt-3">
+                    <a href="${safeUrl}" class="btn btn-gold w-100">اقرأ المزيد</a>
+                </div>
+            </div>
+        </div>`;
+
+    return col;
+}
+
+async function fetchArticles() {
+    if (isLoading || !hasMoreItems) {
+        return;
+    }
+
+    const container = document.getElementById('articles-container');
+    const loader = document.getElementById('loader');
+    const btn = document.getElementById('load-more-btn');
+    const badge = document.getElementById('totalItemsBadge');
+    if (!container) {
+        return;
+    }
+
+    let failed = false;
+    isLoading = true;
+    if (btn) {
+        btn.style.display = 'none';
+    }
+    if (loader) {
+        loader.style.display = 'block';
+    }
+
+    try {
+        const res = await fetch(`/api/articles?page=${currentPage}`, {
+            headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const items = Array.isArray(data.items) ? data.items : [];
+        const hasMore = Boolean(data.has_more);
+        const total = typeof data.total === 'number' ? data.total : null;
+
+        items.forEach((item) => {
+            container.appendChild(buildWritingCard(item));
+        });
+
+        if (items.length > 0) {
+            currentPage++;
+        }
+
+        hasMoreItems = hasMore && items.length > 0;
+
+        if (badge) {
+            if (hasMoreItems) {
+                badge.textContent = `${container.children.length}+`;
+            } else if (total !== null) {
+                badge.textContent = String(total);
+            } else {
+                badge.textContent = String(container.children.length);
+            }
+        }
+
+        if (!hasMoreItems && btn) {
+            btn.textContent = 'لا توجد مزيد من المقالات';
+        }
+    } catch (err) {
+        failed = true;
+        console.error('Load error:', err);
+        if (btn) {
+            btn.textContent = 'حدث خطأ، حاول مجدداً';
+        }
+    } finally {
+        isLoading = false;
+        if (loader) {
+            loader.style.display = 'none';
+        }
+        if (btn) {
+            if (failed) {
+                btn.style.display = 'inline-block';
+            } else if (hasMoreItems) {
+                btn.innerHTML = 'تحميل المزيد من المقالات <i class="fas fa-sync-alt ms-2"></i>';
+                btn.style.display = 'inline-block';
+            } else {
+                btn.style.display = 'none';
+            }
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    fetchArticles();
+    const btn = document.getElementById('load-more-btn');
+    if (btn) {
+        btn.addEventListener('click', fetchArticles);
+    }
+});
