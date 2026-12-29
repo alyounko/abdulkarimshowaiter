@@ -2,23 +2,28 @@
 
 declare(strict_types=1);
 
+use Src\Archive\Application\ArchiveContentBundle;
 use Src\Archive\Application\ArchiveContentSync;
 use Src\Archive\Application\Exception\ContentSourceException;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Application\Port\ContentSourceReader;
-use Src\Archive\Application\ProfileContentBundle;
+use Src\Archive\Domain\Article\Article;
 use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
+use Src\Archive\Domain\EditorialEssay\EditorialEssay;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Interview\Interview;
 use Src\Archive\Domain\Interview\YouTubeVideoId;
+use Src\Archive\Domain\Poetry\PoetryLetter;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Domain\ValueObject\ArchiveSlug;
 
-function makeSampleProfileBundle(): ProfileContentBundle
+function makeSampleArchiveBundle(): ArchiveContentBundle
 {
     $author = new AuthorProfile(
         fullName: 'د. عبد الكريم عبد الله الشويطر',
@@ -40,11 +45,47 @@ function makeSampleProfileBundle(): ProfileContentBundle
         title: 'سياسة الخصوصية',
         subtitle: 'نحن نحمي معلوماتك الشخصية',
         description: 'إليك كيف نجمع البيانات، نستخدمها، ونحافظ عليها بأمان.',
-        bodyHtml: '<p class="has-text-align-center"><strong>مقدمة</strong></p>',
+        bodyHtml: '<p class="text-center"><strong>مقدمة</strong></p>',
         plainText: 'مقدمة',
     );
 
-    return new ProfileContentBundle($author, $policy);
+    $article = new Article(
+        slug: new ArchiveSlug('al-fitnah'),
+        title: 'الفتنة',
+        bodyHtml: '<p>نص المقال.</p>',
+        plainText: 'نص المقال.',
+        excerpt: 'نص المقال.',
+        normalizedSearchText: 'الفتنه نص المقال.',
+        authorSignature: 'د.عبد الكريم الشويطر',
+        sortOrder: 4,
+        publishedAt: new DateTimeImmutable('2025-02-13 20:20:53'),
+        legacySlugs: ['articles4'],
+    );
+
+    $essay = new EditorialEssay(
+        slug: new ArchiveSlug('taqdimat'),
+        title: 'تقديمات',
+        contextualHub: EditorialEssayHub::Diwans,
+        bodyHtml: '<p>تقديم للديوان.</p>',
+        plainText: 'تقديم للديوان.',
+        excerpt: 'تقديم للديوان.',
+        normalizedSearchText: 'تقديمات تقديم للديوان.',
+        publishedAt: new DateTimeImmutable('2025-02-22 05:59:01'),
+        legacySlugs: ['%d8%aa%d9%82%d8%af%d9%8a%d9%85%d8%a7%d8%aa'],
+    );
+
+    $letter = new PoetryLetter(
+        slug: new ArchiveSlug('alif'),
+        letterName: 'الألف',
+        title: 'حرف الألف',
+        bodyHtml: '<pre class="poem-verse">بيت ** بيت</pre>',
+        plainText: 'بيت ** بيت',
+        normalizedSearchText: 'حرف الالف الالف بيت ** بيت',
+        sortOrder: 1,
+        legacySlugs: ['poems1'],
+    );
+
+    return new ArchiveContentBundle($author, $policy, [$article], [$essay], [$letter]);
 }
 
 /**
@@ -70,8 +111,8 @@ function makeSampleInterviews(): array
     ];
 }
 
-it('reads profile, gallery, and interview content, persists them, and invalidates the catalog cache', function (): void {
-    $bundle = makeSampleProfileBundle();
+it('reads archive prose, gallery, and interview content, persists them, and invalidates the catalog cache', function (): void {
+    $bundle = makeSampleArchiveBundle();
     $sampleArtwork = new GalleryItem(
         collection: GalleryCollection::Artwork,
         slug: 'artwork-01',
@@ -91,7 +132,7 @@ it('reads profile, gallery, and interview content, persists them, and invalidate
     $interviews = makeSampleInterviews();
 
     $readDirectories = [];
-    $writtenProfiles = [];
+    $written = [];
     $writtenGalleries = [];
     $writtenInterviews = [];
     $invalidations = 0;
@@ -105,14 +146,14 @@ it('reads profile, gallery, and interview content, persists them, and invalidate
          * @param  list<string>  $readDirectories
          */
         public function __construct(
-            private readonly ProfileContentBundle $bundle,
+            private readonly ArchiveContentBundle $bundle,
             private readonly array $artworks,
             private readonly array $portraits,
             private readonly ?array $interviews,
             public array &$readDirectories,
         ) {}
 
-        public function readProfileContent(string $directory): ProfileContentBundle
+        public function readArchiveContent(string $directory): ArchiveContentBundle
         {
             $this->readDirectories[] = $directory;
 
@@ -133,22 +174,22 @@ it('reads profile, gallery, and interview content, persists them, and invalidate
         }
     };
 
-    $writer = new class($writtenProfiles, $writtenGalleries, $writtenInterviews) implements ArchiveContentWriter
+    $writer = new class($written, $writtenGalleries, $writtenInterviews) implements ArchiveContentWriter
     {
         /**
-         * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $writtenProfiles
+         * @param  list<ArchiveContentBundle>  $written
          * @param  array<string, list<GalleryItem>>  $writtenGalleries
          * @param  list<list<Interview>>  $writtenInterviews
          */
         public function __construct(
-            public array &$writtenProfiles,
+            public array &$written,
             public array &$writtenGalleries,
             public array &$writtenInterviews,
         ) {}
 
-        public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        public function upsertArchiveContent(ArchiveContentBundle $bundle): void
         {
-            $this->writtenProfiles[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
+            $this->written[] = $bundle;
         }
 
         public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
@@ -178,14 +219,17 @@ it('reads profile, gallery, and interview content, persists them, and invalidate
 
     expect($report->authorProfileSynced)->toBeTrue()
         ->and($report->privacyPolicySynced)->toBeTrue()
+        ->and($report->articlesSynced)->toBe(1)
+        ->and($report->editorialEssaysSynced)->toBe(1)
+        ->and($report->poetryLettersSynced)->toBe(1)
         ->and($report->artworksSynced)->toBe(1)
         ->and($report->aiPortraitsSynced)->toBe(1)
         ->and($report->interviewsSynced)->toBe(2)
         ->and($report->sourceDirectory)->toBe('/archive/content')
         ->and($readDirectories)->toBe(['/archive/content'])
-        ->and($writtenProfiles)->toHaveCount(1)
-        ->and($writtenProfiles[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
-        ->and($writtenProfiles[0]['policy']->title)->toBe('سياسة الخصوصية')
+        ->and($written)->toHaveCount(1)
+        ->and($written[0]->authorProfile->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
+        ->and($written[0]->privacyPolicy->title)->toBe('سياسة الخصوصية')
         ->and($writtenGalleries['artwork'])->toHaveCount(1)
         ->and($writtenGalleries['ai_portrait'])->toHaveCount(1)
         ->and($writtenInterviews)->toHaveCount(1)
@@ -194,7 +238,7 @@ it('reads profile, gallery, and interview content, persists them, and invalidate
 });
 
 it('accepts an explicit directory override and skips optional gallery and interview persistence when absent', function (): void {
-    $bundle = makeSampleProfileBundle();
+    $bundle = makeSampleArchiveBundle();
     $readDirectories = [];
     $galleryWrites = 0;
     $interviewWrites = 0;
@@ -203,11 +247,11 @@ it('accepts an explicit directory override and skips optional gallery and interv
     {
         /** @param list<string> $readDirectories */
         public function __construct(
-            private readonly ProfileContentBundle $bundle,
+            private readonly ArchiveContentBundle $bundle,
             public array &$readDirectories,
         ) {}
 
-        public function readProfileContent(string $directory): ProfileContentBundle
+        public function readArchiveContent(string $directory): ArchiveContentBundle
         {
             $this->readDirectories[] = $directory;
 
@@ -232,7 +276,7 @@ it('accepts an explicit directory override and skips optional gallery and interv
             public int &$interviewWrites,
         ) {}
 
-        public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void {}
+        public function upsertArchiveContent(ArchiveContentBundle $bundle): void {}
 
         public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
         {
@@ -269,9 +313,9 @@ it('does not write or invalidate cache when reading gallery content fails', func
 
     $reader = new class implements ContentSourceReader
     {
-        public function readProfileContent(string $directory): ProfileContentBundle
+        public function readArchiveContent(string $directory): ArchiveContentBundle
         {
-            return makeSampleProfileBundle();
+            return makeSampleArchiveBundle();
         }
 
         public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
@@ -289,7 +333,7 @@ it('does not write or invalidate cache when reading gallery content fails', func
     {
         public function __construct(public int &$writes) {}
 
-        public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        public function upsertArchiveContent(ArchiveContentBundle $bundle): void
         {
             $this->writes++;
         }
@@ -322,16 +366,16 @@ it('does not write or invalidate cache when reading gallery content fails', func
         ->and($invalidations)->toBe(0);
 });
 
-it('does not write profile content or invalidate cache when reading interviews fails', function (): void {
-    $bundle = makeSampleProfileBundle();
+it('does not write archive content or invalidate cache when reading interviews fails', function (): void {
+    $bundle = makeSampleArchiveBundle();
     $writes = 0;
     $invalidations = 0;
 
     $reader = new class($bundle) implements ContentSourceReader
     {
-        public function __construct(private readonly ProfileContentBundle $bundle) {}
+        public function __construct(private readonly ArchiveContentBundle $bundle) {}
 
-        public function readProfileContent(string $directory): ProfileContentBundle
+        public function readArchiveContent(string $directory): ArchiveContentBundle
         {
             return $this->bundle;
         }
@@ -351,7 +395,7 @@ it('does not write profile content or invalidate cache when reading interviews f
     {
         public function __construct(public int &$writes) {}
 
-        public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        public function upsertArchiveContent(ArchiveContentBundle $bundle): void
         {
             $this->writes++;
         }

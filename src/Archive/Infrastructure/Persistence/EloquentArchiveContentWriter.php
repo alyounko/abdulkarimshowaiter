@@ -5,24 +5,29 @@ declare(strict_types=1);
 namespace Src\Archive\Infrastructure\Persistence;
 
 use Illuminate\Support\Facades\DB;
+use Src\Archive\Application\ArchiveContentBundle;
 use Src\Archive\Application\Port\ArchiveContentWriter;
-use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Interview\Interview;
-use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Infrastructure\Persistence\Model\ArticleRecord;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\EditorialEssayRecord;
 use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
+use Src\Archive\Infrastructure\Persistence\Model\PoetryLetterRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 
 final readonly class EloquentArchiveContentWriter implements ArchiveContentWriter
 {
-    public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+    public function upsertArchiveContent(ArchiveContentBundle $bundle): void
     {
-        DB::transaction(static function () use ($authorProfile, $privacyPolicy): void {
+        DB::transaction(static function () use ($bundle): void {
+            $authorProfile = $bundle->authorProfile;
+            $privacyPolicy = $bundle->privacyPolicy;
+
             AuthorProfileRecord::query()->updateOrCreate(
                 ['key' => AuthorProfileRecord::PRIMARY_KEY],
                 [
@@ -60,6 +65,84 @@ final readonly class EloquentArchiveContentWriter implements ArchiveContentWrite
                     'plain_text' => $privacyPolicy->plainText,
                 ],
             );
+
+            if ($bundle->articles !== null) {
+                $slugs = [];
+                foreach ($bundle->articles as $article) {
+                    $slugs[] = $article->slug->value;
+                    ArticleRecord::query()->updateOrCreate(
+                        ['slug' => $article->slug->value],
+                        [
+                            'title' => $article->title,
+                            'body_html' => $article->bodyHtml,
+                            'plain_text' => $article->plainText,
+                            'excerpt' => $article->excerpt,
+                            'normalized_search_text' => $article->normalizedSearchText,
+                            'author_signature' => $article->authorSignature,
+                            'sort_order' => $article->sortOrder,
+                            'published_at' => $article->publishedAt?->format('Y-m-d H:i:s'),
+                            'legacy_slugs' => $article->legacySlugs,
+                        ],
+                    );
+                }
+
+                if ($slugs === []) {
+                    ArticleRecord::query()->delete();
+                } else {
+                    ArticleRecord::query()->whereNotIn('slug', $slugs)->delete();
+                }
+            }
+
+            if ($bundle->editorialEssays !== null) {
+                $slugs = [];
+                foreach ($bundle->editorialEssays as $essay) {
+                    $slugs[] = $essay->slug->value;
+                    EditorialEssayRecord::query()->updateOrCreate(
+                        ['slug' => $essay->slug->value],
+                        [
+                            'title' => $essay->title,
+                            'contextual_hub' => $essay->contextualHub->value,
+                            'body_html' => $essay->bodyHtml,
+                            'plain_text' => $essay->plainText,
+                            'excerpt' => $essay->excerpt,
+                            'normalized_search_text' => $essay->normalizedSearchText,
+                            'published_at' => $essay->publishedAt?->format('Y-m-d H:i:s'),
+                            'legacy_slugs' => $essay->legacySlugs,
+                        ],
+                    );
+                }
+
+                if ($slugs === []) {
+                    EditorialEssayRecord::query()->delete();
+                } else {
+                    EditorialEssayRecord::query()->whereNotIn('slug', $slugs)->delete();
+                }
+            }
+
+            if ($bundle->poetryLetters !== null) {
+                $slugs = [];
+                foreach ($bundle->poetryLetters as $letter) {
+                    $slugs[] = $letter->slug->value;
+                    PoetryLetterRecord::query()->updateOrCreate(
+                        ['slug' => $letter->slug->value],
+                        [
+                            'letter_name' => $letter->letterName,
+                            'title' => $letter->title,
+                            'body_html' => $letter->bodyHtml,
+                            'plain_text' => $letter->plainText,
+                            'normalized_search_text' => $letter->normalizedSearchText,
+                            'sort_order' => $letter->sortOrder,
+                            'legacy_slugs' => $letter->legacySlugs,
+                        ],
+                    );
+                }
+
+                if ($slugs === []) {
+                    PoetryLetterRecord::query()->delete();
+                } else {
+                    PoetryLetterRecord::query()->whereNotIn('slug', $slugs)->delete();
+                }
+            }
         });
     }
 

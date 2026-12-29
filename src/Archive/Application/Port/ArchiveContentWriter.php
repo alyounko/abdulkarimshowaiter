@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Src\Archive\Application\Port;
 
-use Src\Archive\Domain\AuthorProfile\AuthorProfile;
+use Src\Archive\Application\ArchiveContentBundle;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Interview\Interview;
-use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 
 interface ArchiveContentWriter
 {
-    public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void;
+    public function upsertArchiveContent(ArchiveContentBundle $bundle): void;
 
     /**
      * @param  list<GalleryItem>  $items

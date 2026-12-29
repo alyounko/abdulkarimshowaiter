@@ -25,15 +25,12 @@ final readonly class ArchiveContentSync
             : $this->defaultContentDirectory;
 
         // Read and validate every source file before mutating persistence or cache.
-        $bundle = $this->reader->readProfileContent($resolvedDirectory);
+        $bundle = $this->reader->readArchiveContent($resolvedDirectory);
         $artworks = $this->reader->readGalleryItems($resolvedDirectory, GalleryCollection::Artwork);
         $aiPortraits = $this->reader->readGalleryItems($resolvedDirectory, GalleryCollection::AiPortrait);
         $interviews = $this->reader->readInterviews($resolvedDirectory);
 
-        $this->writer->upsertProfileContent(
-            $bundle->authorProfile,
-            $bundle->privacyPolicy,
-        );
+        $this->writer->upsertArchiveContent($bundle);
 
         if ($artworks !== null) {
             $this->writer->replaceGalleryCollection(GalleryCollection::Artwork, $artworks);
@@ -55,6 +52,9 @@ final readonly class ArchiveContentSync
             authorProfileSynced: true,
             privacyPolicySynced: true,
             sourceDirectory: $resolvedDirectory,
+            articlesSynced: $bundle->articles !== null ? count($bundle->articles) : 0,
+            editorialEssaysSynced: $bundle->editorialEssays !== null ? count($bundle->editorialEssays) : 0,
+            poetryLettersSynced: $bundle->poetryLetters !== null ? count($bundle->poetryLetters) : 0,
             artworksSynced: $artworks !== null ? count($artworks) : 0,
             aiPortraitsSynced: $aiPortraits !== null ? count($aiPortraits) : 0,
             interviewsSynced: $interviewsSynced,

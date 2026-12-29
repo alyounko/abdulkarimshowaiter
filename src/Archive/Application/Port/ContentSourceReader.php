@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Src\Archive\Application\Port;
 
-use Src\Archive\Application\ProfileContentBundle;
+use Src\Archive\Application\ArchiveContentBundle;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Interview\Interview;
 
 interface ContentSourceReader
 {
-    public function readProfileContent(string $directory): ProfileContentBundle;
+    public function readArchiveContent(string $directory): ArchiveContentBundle;
 
     /**
      * @return list<GalleryItem>|null

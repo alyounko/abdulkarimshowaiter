@@ -4,22 +4,31 @@ declare(strict_types=1);
 
 namespace Src\Archive\Infrastructure\Content;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
+use Src\Archive\Application\ArchiveContentBundle;
 use Src\Archive\Application\Exception\ContentSourceException;
 use Src\Archive\Application\Port\ContentSourceReader;
-use Src\Archive\Application\ProfileContentBundle;
+use Src\Archive\Domain\Article\Article;
 use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
+use Src\Archive\Domain\EditorialEssay\EditorialEssay;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Interview\Interview;
 use Src\Archive\Domain\Interview\YouTubeVideoId;
+use Src\Archive\Domain\Poetry\PoetryLetter;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Domain\Text\ArabicTextNormalizer;
+use Src\Archive\Domain\Text\ExcerptGenerator;
 use Src\Archive\Domain\Text\HtmlPlainTextExtractor;
+use Src\Archive\Domain\ValueObject\ArchiveSlug;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use ValueError;
 
 final readonly class YamlContentSourceReader implements ContentSourceReader
 {
@@ -31,9 +40,14 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
 
     private const INTERVIEWS_FILENAME = 'interviews.yaml';
 
-    public function readProfileContent(string $directory): ProfileContentBundle
+    public function __construct(
+        private FrontmatterParser $frontmatterParser = new FrontmatterParser,
+    ) {}
+
+    public function readArchiveContent(string $directory): ArchiveContentBundle
     {
-        $path = rtrim($directory, '/\\').DIRECTORY_SEPARATOR.self::PROFILE_FILENAME;
+        $baseDir = rtrim($directory, '/\\');
+        $path = $baseDir.DIRECTORY_SEPARATOR.self::PROFILE_FILENAME;
 
         if (! is_file($path)) {
             throw new ContentSourceException(sprintf('Content file not found: %s', $path));
@@ -45,13 +59,16 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
             $authorData = $this->requireArray($parsed, 'author_profile');
             $policyData = $this->requireArray($parsed, 'privacy_policy');
 
-            return new ProfileContentBundle(
+            return new ArchiveContentBundle(
                 authorProfile: $this->buildAuthorProfile($authorData),
                 privacyPolicy: $this->buildPrivacyPolicy($policyData),
+                articles: $this->readArticlesDirectory($baseDir.DIRECTORY_SEPARATOR.'articles'),
+                editorialEssays: $this->readEssaysDirectory($baseDir.DIRECTORY_SEPARATOR.'essays'),
+                poetryLetters: $this->readPoemsDirectory($baseDir.DIRECTORY_SEPARATOR.'poems'),
             );
         } catch (InvalidArgumentException $exception) {
             throw new ContentSourceException(
-                sprintf('Invalid profile content in %s: %s', $path, $exception->getMessage()),
+                sprintf('Invalid archive content in %s: %s', $directory, $exception->getMessage()),
                 previous: $exception,
             );
         }
@@ -190,6 +207,171 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
     }
 
     /**
+     * @return list<Article>|null
+     */
+    private function readArticlesDirectory(string $directory): ?array
+    {
+        if (! is_dir($directory)) {
+            return null;
+        }
+
+        $articles = [];
+        foreach ($this->listProseFiles($directory) as $filePath) {
+            $doc = $this->parseFile($filePath);
+            $meta = $doc->frontmatter;
+
+            $title = $this->requireString($meta, 'title');
+            $bodyHtml = $doc->bodyHtml;
+            $plainText = HtmlPlainTextExtractor::extract($bodyHtml);
+            $excerpt = isset($meta['excerpt']) && is_string($meta['excerpt']) && trim($meta['excerpt']) !== ''
+                ? trim($meta['excerpt'])
+                : ExcerptGenerator::fromPlainText($plainText);
+
+            $articles[] = new Article(
+                slug: new ArchiveSlug($this->requireString($meta, 'slug')),
+                title: $title,
+                bodyHtml: $bodyHtml,
+                plainText: $plainText,
+                excerpt: $excerpt,
+                normalizedSearchText: ArabicTextNormalizer::normalize($title.' '.$plainText),
+                authorSignature: $this->optionalString($meta, 'author_signature'),
+                sortOrder: $this->requireInt($meta, 'sort_order'),
+                publishedAt: $this->optionalDateTime($meta, 'published_at', $filePath),
+                legacySlugs: $this->optionalStringList($meta, 'legacy_slugs', $filePath),
+            );
+        }
+
+        usort($articles, static fn (Article $a, Article $b): int => $a->sortOrder <=> $b->sortOrder);
+
+        return $articles;
+    }
+
+    /**
+     * @return list<EditorialEssay>|null
+     */
+    private function readEssaysDirectory(string $directory): ?array
+    {
+        if (! is_dir($directory)) {
+            return null;
+        }
+
+        $essays = [];
+        foreach ($this->listProseFiles($directory) as $filePath) {
+            $doc = $this->parseFile($filePath);
+            $meta = $doc->frontmatter;
+
+            $title = $this->requireString($meta, 'title');
+            $hubValue = $this->requireString($meta, 'contextual_hub');
+            try {
+                $hub = EditorialEssayHub::from($hubValue);
+            } catch (ValueError $exception) {
+                throw new ContentSourceException(
+                    sprintf('Invalid contextual_hub "%s" in %s.', $hubValue, $filePath),
+                    previous: $exception,
+                );
+            }
+
+            $bodyHtml = $doc->bodyHtml;
+            $plainText = HtmlPlainTextExtractor::extract($bodyHtml);
+            $excerpt = isset($meta['excerpt']) && is_string($meta['excerpt']) && trim($meta['excerpt']) !== ''
+                ? trim($meta['excerpt'])
+                : ExcerptGenerator::fromPlainText($plainText);
+
+            $essays[] = new EditorialEssay(
+                slug: new ArchiveSlug($this->requireString($meta, 'slug')),
+                title: $title,
+                contextualHub: $hub,
+                bodyHtml: $bodyHtml,
+                plainText: $plainText,
+                excerpt: $excerpt,
+                normalizedSearchText: ArabicTextNormalizer::normalize($title.' '.$plainText),
+                publishedAt: $this->optionalDateTime($meta, 'published_at', $filePath),
+                legacySlugs: $this->optionalStringList($meta, 'legacy_slugs', $filePath),
+            );
+        }
+
+        return $essays;
+    }
+
+    /**
+     * @return list<PoetryLetter>|null
+     */
+    private function readPoemsDirectory(string $directory): ?array
+    {
+        if (! is_dir($directory)) {
+            return null;
+        }
+
+        $letters = [];
+        foreach ($this->listProseFiles($directory) as $filePath) {
+            $doc = $this->parseFile($filePath);
+            $meta = $doc->frontmatter;
+
+            $letterName = $this->requireString($meta, 'letter_name');
+            $title = $this->requireString($meta, 'title');
+            $bodyHtml = $doc->bodyHtml;
+            $plainText = HtmlPlainTextExtractor::extract($bodyHtml);
+
+            $letters[] = new PoetryLetter(
+                slug: new ArchiveSlug($this->requireString($meta, 'slug')),
+                letterName: $letterName,
+                title: $title,
+                bodyHtml: $bodyHtml,
+                plainText: $plainText,
+                normalizedSearchText: ArabicTextNormalizer::normalize($title.' '.$letterName.' '.$plainText),
+                sortOrder: $this->requireInt($meta, 'sort_order'),
+                legacySlugs: $this->optionalStringList($meta, 'legacy_slugs', $filePath),
+            );
+        }
+
+        usort($letters, static fn (PoetryLetter $a, PoetryLetter $b): int => $a->sortOrder <=> $b->sortOrder);
+
+        return $letters;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listProseFiles(string $directory): array
+    {
+        $entries = scandir($directory);
+        if ($entries === false) {
+            throw new ContentSourceException(sprintf('Unable to read directory: %s', $directory));
+        }
+
+        $files = [];
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $ext = strtolower(pathinfo($entry, PATHINFO_EXTENSION));
+            if ($ext !== 'html' && $ext !== 'md') {
+                continue;
+            }
+            $fullPath = $directory.DIRECTORY_SEPARATOR.$entry;
+            if (is_file($fullPath)) {
+                $files[] = $fullPath;
+            }
+        }
+
+        sort($files, SORT_STRING);
+
+        return $files;
+    }
+
+    private function parseFile(string $filePath): FrontmatterDocument
+    {
+        $raw = file_get_contents($filePath);
+        if ($raw === false) {
+            throw new ContentSourceException(sprintf('Unable to read content file: %s', $filePath));
+        }
+
+        $isMarkdown = strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'md';
+
+        return $this->frontmatterParser->parse($raw, $isMarkdown, $filePath);
+    }
+
+    /**
      * @return array<mixed, mixed>
      */
     private function parseYamlMapping(string $path): array
@@ -313,6 +495,24 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
     /**
      * @param  array<mixed, mixed>  $source
      */
+    private function optionalString(array $source, string $key): ?string
+    {
+        if (! array_key_exists($key, $source) || $source[$key] === null) {
+            return null;
+        }
+
+        if (! is_string($source[$key])) {
+            throw new ContentSourceException(sprintf('Expected string or null at key "%s".', $key));
+        }
+
+        $trimmed = trim($source[$key]);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $source
+     */
     private function requireInt(array $source, string $key): int
     {
         if (! isset($source[$key]) || ! is_int($source[$key])) {
@@ -320,5 +520,50 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         }
 
         return $source[$key];
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $source
+     */
+    private function optionalDateTime(array $source, string $key, string $filePath): ?DateTimeImmutable
+    {
+        $raw = $this->optionalString($source, $key);
+        if ($raw === null) {
+            return null;
+        }
+
+        try {
+            return new DateTimeImmutable($raw);
+        } catch (\Exception $exception) {
+            throw new ContentSourceException(
+                sprintf('Invalid datetime "%s" at key "%s" in %s.', $raw, $key, $filePath),
+                previous: $exception,
+            );
+        }
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $source
+     * @return list<string>
+     */
+    private function optionalStringList(array $source, string $key, string $filePath): array
+    {
+        if (! array_key_exists($key, $source) || $source[$key] === null) {
+            return [];
+        }
+
+        if (! is_array($source[$key])) {
+            throw new ContentSourceException(sprintf('Expected list at key "%s" in %s.', $key, $filePath));
+        }
+
+        $result = [];
+        foreach ($source[$key] as $index => $item) {
+            if (! is_string($item)) {
+                throw new ContentSourceException(sprintf('Expected string at %s[%s] in %s.', $key, (string) $index, $filePath));
+            }
+            $result[] = $item;
+        }
+
+        return $result;
     }
 }
