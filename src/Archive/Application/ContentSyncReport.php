@@ -12,5 +12,6 @@ final readonly class ContentSyncReport
         public string $sourceDirectory,
         public int $artworksSynced = 0,
         public int $aiPortraitsSynced = 0,
+        public int $interviewsSynced = 0,
     ) {}
 }

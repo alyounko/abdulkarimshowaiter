@@ -19,4 +19,9 @@ interface ArchiveCatalog
      * @return list<GalleryItemView>
      */
     public function aiPortraits(): array;
+
+    /**
+     * @return list<InterviewView>
+     */
+    public function interviews(): array;
 }
