@@ -84,20 +84,24 @@ it('constructs a clean PrivacyPolicy and extracts readable plain text', function
         ->and($policy->plainText)->toBe('مقدمة نحن في موقع عبدالكريم الشويطر نلتزم بحماية خصوصيتك.');
 });
 
-it('rejects uncleaned Gutenberg comments or script tags in PrivacyPolicy bodyHtml', function (): void {
+it('rejects uncleaned Gutenberg comments, scripts, event handlers, unsafe schemes, or embedded tags in PrivacyPolicy bodyHtml', function (string $unsafeHtml): void {
     expect(fn (): PrivacyPolicy => new PrivacyPolicy(
         title: 'سياسة الخصوصية',
         subtitle: 'نحن نحمي معلوماتك الشخصية',
         description: 'وصف',
-        bodyHtml: '<!-- wp:paragraph --><p>نص</p><!-- /wp:paragraph -->',
+        bodyHtml: $unsafeHtml,
         plainText: 'نص',
     ))->toThrow(InvalidArgumentException::class);
-
-    expect(fn (): PrivacyPolicy => new PrivacyPolicy(
-        title: 'سياسة الخصوصية',
-        subtitle: 'نحن نحمي معلوماتك الشخصية',
-        description: 'وصف',
-        bodyHtml: '<p>نص</p><script>alert(1)</script>',
-        plainText: 'نص',
-    ))->toThrow(InvalidArgumentException::class);
-});
+})->with([
+    'gutenberg comment' => ['<!-- wp:paragraph --><p>نص</p><!-- /wp:paragraph -->'],
+    'script tag' => ['<p>نص</p><script>alert(1)</script>'],
+    'javascript href' => ['<p><a href="javascript:alert(1)">رابط</a></p>'],
+    'onerror attribute' => ['<p><img src="x" onerror="alert(1)"></p>'],
+    'onload attribute' => ['<p><svg onload="alert(1)"></svg></p>'],
+    'iframe tag' => ['<p>نص</p><iframe src="https://evil.example"></iframe>'],
+    'object tag' => ['<p>نص</p><object data="evil.swf"></object>'],
+    'embed tag' => ['<p>نص</p><embed src="evil.swf">'],
+    'style tag' => ['<style>body{display:none}</style><p>نص</p>'],
+    'wordpress.com url' => ['<p><a href="https://example.wordpress.com/x">x</a></p>'],
+    'legacy domain url' => ['<p><a href="https://abdulkarymalshowaiter.com/x">x</a></p>'],
+]);

@@ -201,6 +201,32 @@ it('builds Article with ISO-8601 datePublished and BreadcrumbList JSON-LD for Ar
         ->and($essaySchemas[1]['itemListElement'][1]['item'])->toBe('https://abdulkarimshowaiter.me/diwans');
 });
 
+it('builds CollectionPage and BreadcrumbList JSON-LD for Literature, Articles, and Poetry Anthology hubs', function (): void {
+    $builder = new StructuredDataBuilder('https://abdulkarimshowaiter.me');
+
+    $literature = $builder->literatureHub();
+    expect($literature)->toHaveCount(2)
+        ->and($literature[0]['@type'])->toBe('CollectionPage')
+        ->and($literature[0]['url'])->toBe('https://abdulkarimshowaiter.me/literature')
+        ->and($literature[0]['inLanguage'])->toBe('ar')
+        ->and($literature[1]['@type'])->toBe('BreadcrumbList')
+        ->and($literature[1]['itemListElement'])->toHaveCount(2);
+
+    $articles = $builder->articlesIndex();
+    expect($articles)->toHaveCount(2)
+        ->and($articles[0]['@type'])->toBe('CollectionPage')
+        ->and($articles[0]['url'])->toBe('https://abdulkarimshowaiter.me/articles')
+        ->and($articles[1]['@type'])->toBe('BreadcrumbList')
+        ->and($articles[1]['itemListElement'])->toHaveCount(3);
+
+    $poems = $builder->poetryAnthology();
+    expect($poems)->toHaveCount(2)
+        ->and($poems[0]['@type'])->toBe('CollectionPage')
+        ->and($poems[0]['url'])->toBe('https://abdulkarimshowaiter.me/poems')
+        ->and($poems[1]['@type'])->toBe('BreadcrumbList')
+        ->and($poems[1]['itemListElement'])->toHaveCount(3);
+});
+
 it('builds CollectionPage and BreadcrumbList JSON-LD for Poetry Letters', function (): void {
     $builder = new StructuredDataBuilder('https://abdulkarimshowaiter.me');
 

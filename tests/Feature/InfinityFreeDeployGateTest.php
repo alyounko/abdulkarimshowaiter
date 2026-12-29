@@ -140,6 +140,8 @@ describe('Two-file .htaccess isolation layer', function (): void {
             ->toContain('Options -MultiViews -Indexes')
             ->toContain('RewriteCond %{THE_REQUEST} \s/+public(/|\s|\?) [NC]')
             ->toContain('RewriteRule ^ - [R=404,L]')
+            ->toContain('RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]')
+            ->toContain('RewriteRule ^index\.php$ / [R=301,L,QSA]')
             ->toContain('HTTP_AUTHORIZATION')
             ->toContain('HTTP_X_XSRF_TOKEN')
             ->toContain('[L,R=308,NE]')
@@ -385,6 +387,7 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
 
         expect($raw)
             ->toContain('SamKirkland/FTP-Deploy-Action@v4.3.5')
+            ->toContain('NODE_OPTIONS: --dns-result-order=ipv4first')
             ->toContain('protocol: ftps')
             ->toContain('port: 21')
             ->toContain('${{ secrets.INFINITYFREE_FTP_SERVER }}')
@@ -401,7 +404,17 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             'bootstrap/cache/config.php',
             'tests/**',
             'docs/**',
+            'scripts/**',
             'node_modules/**',
+            'phpunit.xml',
+            'phpstan.neon',
+            'pint.json',
+            'package.json',
+            'package-lock.json',
+            'vite.config.js',
+            'AGENTS.md',
+            'GLOSSARY-MAP.md',
+            '.editorconfig',
             '.git*',
             '.github/**',
         ] as $excludedPattern) {

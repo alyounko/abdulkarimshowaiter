@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Src\Archive\Infrastructure\Console;
+namespace App\Console\Commands;
 
+use App\Infrastructure\Export\MariaDbSqlExporter;
+use App\Infrastructure\Export\SqlExportMode;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use Src\Archive\Infrastructure\Export\MariaDbSqlExporter;
-use Src\Archive\Infrastructure\Export\SqlExportMode;
 
 final class ArchiveExportSqlCommand extends Command
 {

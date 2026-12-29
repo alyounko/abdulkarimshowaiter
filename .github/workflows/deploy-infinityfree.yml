@@ -63,6 +63,8 @@ jobs:
       # Exclusions preserve live .env and runtime storage on the server and omit dev/test artifacts.
       - name: Upload verified bundle via Explicit FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        env:
+          NODE_OPTIONS: --dns-result-order=ipv4first
         with:
           protocol: ftps
           port: 21
@@ -76,7 +78,17 @@ jobs:
             .git*
             .git/**
             .github/**
+            .editorconfig
+            AGENTS.md
+            GLOSSARY-MAP.md
+            package.json
+            package-lock.json
+            phpstan.neon
+            phpunit.xml
+            pint.json
+            vite.config.js
             node_modules/**
+            scripts/**
             tests/**
             docs/**
             storage/logs/**

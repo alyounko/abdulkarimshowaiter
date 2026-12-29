@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Src\Archive\Domain\Gallery;
 
 use InvalidArgumentException;
+use Src\Archive\Domain\ValueObject\ArchiveSlug;
 
 final readonly class GalleryItem
 {
-    private const SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
-
     public GalleryCollection $collection;
 
     public string $slug;
@@ -30,14 +29,10 @@ final readonly class GalleryItem
         string $webpPath,
         int $sortOrder,
     ) {
-        $trimmedSlug = trim($slug);
+        $validatedSlug = (new ArchiveSlug($slug))->value;
         $trimmedLabel = trim($label);
         $trimmedImagePath = trim($imagePath);
         $trimmedWebpPath = trim($webpPath);
-
-        if ($trimmedSlug === '' || preg_match(self::SLUG_PATTERN, $trimmedSlug) !== 1) {
-            throw new InvalidArgumentException(sprintf('Gallery item slug "%s" must be lowercase ASCII kebab-case.', $slug));
-        }
 
         if ($trimmedLabel === '') {
             throw new InvalidArgumentException('Gallery item label must not be empty.');
@@ -67,7 +62,7 @@ final readonly class GalleryItem
         }
 
         $this->collection = $collection;
-        $this->slug = $trimmedSlug;
+        $this->slug = $validatedSlug;
         $this->label = $trimmedLabel;
         $this->imagePath = $trimmedImagePath;
         $this->webpPath = $trimmedWebpPath;

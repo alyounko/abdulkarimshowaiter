@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Src\Archive\Application\ArchiveCatalog;
 
-const PARITY_BASELINE_JSON_PATH = 'C:/wt/aks/notes/legacy-characterization-baseline.json';
-
 /**
  * Load the captured pre-migration characterization baseline JSON (independent source of truth).
  *
@@ -51,10 +49,12 @@ const PARITY_BASELINE_JSON_PATH = 'C:/wt/aks/notes/legacy-characterization-basel
  */
 function loadFullParityBaseline(): array
 {
-    expect(is_file(PARITY_BASELINE_JSON_PATH))
-        ->toBeTrue('Expected legacy characterization baseline at '.PARITY_BASELINE_JSON_PATH);
+    $baselinePath = base_path('tests/Fixtures/legacy-characterization-baseline.json');
 
-    $raw = (string) file_get_contents(PARITY_BASELINE_JSON_PATH);
+    expect(is_file($baselinePath))
+        ->toBeTrue('Expected legacy characterization baseline at '.$baselinePath);
+
+    $raw = (string) file_get_contents($baselinePath);
     if (str_starts_with($raw, "\xFF\xFE")) {
         $raw = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16LE');
     } elseif (str_starts_with($raw, "\xFE\xFF")) {

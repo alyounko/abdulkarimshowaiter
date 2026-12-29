@@ -14,6 +14,7 @@ final readonly class LegacyImportReport
         public int $articlesImported,
         public int $editorialEssaysImported,
         public int $poetryLettersImported,
+        public int $publicationsImported,
         public bool $privacyPolicyImported,
         public ContentSyncReport $syncReport,
     ) {}

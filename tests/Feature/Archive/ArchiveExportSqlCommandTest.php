@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Infrastructure\Export\MariaDbSqlExporter;
+use App\Infrastructure\Export\SqlExportMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Src\Archive\Infrastructure\Export\MariaDbSqlExporter;
-use Src\Archive\Infrastructure\Export\SqlExportMode;
 
 it('exports safe archive-only MariaDB 10.6 SQL by default without touching inquiries, cache schema, or migrations', function (): void {
     $this->artisan('archive:sync')->assertSuccessful();
@@ -229,4 +229,51 @@ it('rejects unsupported export modes with a non-zero exit code', function (): vo
     $this->artisan('archive:export-sql', ['--mode' => 'drop-everything'])
         ->assertFailed()
         ->expectsOutputToContain('archive-only');
+});
+
+it('keeps exported MariaDB CREATE TABLE columns in exact 1:1 parity with live SQLite migrations across all 12 tables', function (): void {
+    /** @var MariaDbSqlExporter $exporter */
+    $exporter = app(MariaDbSqlExporter::class);
+    $result = $exporter->export(SqlExportMode::Full);
+
+    $expectedTables = [
+        'migrations',
+        'cache',
+        'cache_locks',
+        'inquiries',
+        'archive_author_profiles',
+        'archive_privacy_policies',
+        'archive_articles',
+        'archive_editorial_essays',
+        'archive_poetry_letters',
+        'archive_publications',
+        'archive_gallery_items',
+        'archive_interviews',
+    ];
+
+    foreach ($expectedTables as $table) {
+        $pattern = sprintf('/CREATE TABLE IF NOT EXISTS `%s` \((.*?)\) ENGINE=InnoDB/s', preg_quote($table, '/'));
+        expect(preg_match($pattern, $result->sql, $matches))
+            ->toBe(1, "Expected CREATE TABLE DDL for {$table}");
+
+        $exportedColumns = [];
+        foreach (explode("\n", $matches[1]) as $line) {
+            $trimmed = trim($line);
+            if (preg_match('/^`([^`]+)`\s+/', $trimmed, $columnMatch) === 1) {
+                $exportedColumns[] = $columnMatch[1];
+            }
+        }
+
+        /** @var list<object{name: string}> $pragmaRows */
+        $pragmaRows = DB::select("PRAGMA table_info(`{$table}`)");
+        $liveColumns = array_map(
+            static fn (object $row): string => (string) $row->name,
+            $pragmaRows,
+        );
+
+        expect($exportedColumns)->toBe(
+            $liveColumns,
+            "Exported MariaDB DDL columns drifted from live SQLite migration schema on table `{$table}`.",
+        );
+    }
 });

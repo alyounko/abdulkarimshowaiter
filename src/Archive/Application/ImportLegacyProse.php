@@ -29,10 +29,14 @@ final readonly class ImportLegacyProse
         private ArchiveContentSync $contentSync,
         private string $defaultSourcePath,
         private string $defaultOutputDirectory,
+        private ?string $defaultMediaSourceRoot = null,
     ) {}
 
-    public function import(?string $sourceSqlitePath = null, ?string $outputDirectory = null): LegacyImportReport
-    {
+    public function import(
+        ?string $sourceSqlitePath = null,
+        ?string $outputDirectory = null,
+        ?string $mediaSourceRoot = null,
+    ): LegacyImportReport {
         $resolvedSource = $sourceSqlitePath !== null && trim($sourceSqlitePath) !== ''
             ? $sourceSqlitePath
             : $this->defaultSourcePath;
@@ -41,7 +45,12 @@ final readonly class ImportLegacyProse
             ? $outputDirectory
             : $this->defaultOutputDirectory;
 
+        $resolvedMediaSource = $mediaSourceRoot !== null && trim($mediaSourceRoot) !== ''
+            ? $mediaSourceRoot
+            : $this->defaultMediaSourceRoot;
+
         $dataset = $this->legacyReader->readProseDataset($resolvedSource);
+        $publications = $this->legacyReader->readPublications($resolvedSource, $resolvedMediaSource);
 
         try {
             $articles = $this->buildArticles($dataset->articlesHubHtml, $dataset->articles);
@@ -55,12 +64,13 @@ final readonly class ImportLegacyProse
             );
         }
 
-        $this->filesWriter->writeProseFiles(
+        $this->filesWriter->writeArchiveFiles(
             outputDirectory: $resolvedOutput,
             articles: $articles,
             editorialEssays: $essays,
             poetryLetters: $letters,
             privacyPolicyBodyHtml: $cleanedPolicy->bodyHtml,
+            publications: $publications,
         );
 
         $syncReport = $this->contentSync->sync($resolvedOutput);
@@ -71,6 +81,7 @@ final readonly class ImportLegacyProse
             articlesImported: count($articles),
             editorialEssaysImported: count($essays),
             poetryLettersImported: count($letters),
+            publicationsImported: count($publications),
             privacyPolicyImported: true,
             syncReport: $syncReport,
         );

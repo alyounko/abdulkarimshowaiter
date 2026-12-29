@@ -22,7 +22,7 @@ it('renders the homepage at / with hero, scroll progress, about preview, live co
     $response
         ->assertOk()
         ->assertSee('<body class="home-page">', false)
-        ->assertSee('<link rel="canonical" href="http://localhost">', false)
+        ->assertSee('<link rel="canonical" href="http://localhost/">', false)
         // Scroll progress bar & particles before navbar
         ->assertSee('id="scrollProgress"', false)
         ->assertSee('fa-feather-pointed scroll-pen-icon', false)
@@ -109,7 +109,7 @@ it('excludes ?view= query parameter from canonical link on the homepage', functi
 
     $this->get('/?view=desktop')
         ->assertOk()
-        ->assertSee('<link rel="canonical" href="http://localhost">', false);
+        ->assertSee('<link rel="canonical" href="http://localhost/">', false);
 });
 
 it('computes the homepage artwork counter dynamically from live gallery records', function (): void {

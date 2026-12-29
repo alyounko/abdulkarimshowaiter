@@ -171,22 +171,22 @@ it('emits clean canonical, OpenGraph, and Twitter Card metadata across all 16 pu
             ->not->toContain('utm_source');
     }
 })->with([
-    'home' => ['/', '', 'website', '/media/archive/author-portrait.png'],
+    'home' => ['/', '/', 'website', '/media/archive/author-portrait.png'],
     'about' => ['/about', '/about', 'website', '/media/archive/author-portrait.png'],
-    'literature' => ['/literature', '/literature', 'website', '/media/theme/logo.png'],
-    'books' => ['/books', '/books', 'website', '/media/theme/logo.png'],
-    'diwans' => ['/diwans', '/diwans', 'website', '/media/theme/logo.png'],
+    'literature' => ['/literature', '/literature', 'website', '/media/archive/author-portrait.png'],
+    'books' => ['/books', '/books', 'website', '/media/archive/author-portrait.png'],
+    'diwans' => ['/diwans', '/diwans', 'website', '/media/archive/author-portrait.png'],
     'publication-reader' => ['/publications/mahrajan-al-huruf/read', '/publications/mahrajan-al-huruf/read', 'book', '/media/publications/mahrajan-al-huruf-cover.png'],
-    'articles' => ['/articles', '/articles', 'website', '/media/theme/logo.png'],
-    'article-show' => ['/articles/demagoguery', '/articles/demagoguery', 'article', '/media/theme/logo.png'],
-    'essay' => ['/essays/taqdimat', '/essays/taqdimat', 'article', '/media/theme/logo.png'],
-    'poems-index' => ['/poems', '/poems', 'website', '/media/theme/logo.png'],
-    'poems-show' => ['/poems/alif', '/poems/alif', 'website', '/media/theme/logo.png'],
+    'articles' => ['/articles', '/articles', 'website', '/media/archive/author-portrait.png'],
+    'article-show' => ['/articles/demagoguery', '/articles/demagoguery', 'article', '/media/archive/author-portrait.png'],
+    'essay' => ['/essays/taqdimat', '/essays/taqdimat', 'article', '/media/archive/author-portrait.png'],
+    'poems-index' => ['/poems', '/poems', 'website', '/media/archive/author-portrait.png'],
+    'poems-show' => ['/poems/alif', '/poems/alif', 'website', '/media/archive/author-portrait.png'],
     'artworks' => ['/artworks', '/artworks', 'website', '/media/artworks/artwork-01.png'],
     'ai-portraits' => ['/ai-portraits', '/ai-portraits', 'website', '/media/ai-portraits/portrait-01.png'],
-    'interviews' => ['/interviews', '/interviews', 'website', '/media/theme/logo.png'],
-    'contact' => ['/contact', '/contact', 'website', '/media/theme/logo.png'],
-    'privacy' => ['/privacy', '/privacy', 'website', '/media/theme/logo.png'],
+    'interviews' => ['/interviews', '/interviews', 'website', '/media/archive/author-portrait.png'],
+    'contact' => ['/contact', '/contact', 'website', '/media/archive/author-portrait.png'],
+    'privacy' => ['/privacy', '/privacy', 'website', '/media/archive/author-portrait.png'],
 ]);
 
 it('builds canonical and OpenGraph URLs from configured APP_URL regardless of incoming request host', function (): void {
@@ -217,6 +217,24 @@ it('renders valid parseable Arabic JSON-LD structured data on all 11 schema-bear
     $aboutPayloads = extractJsonLdPayloads((string) $this->get('/about')->assertOk()->getContent());
     expect($aboutPayloads)->toHaveCount(1)
         ->and($aboutPayloads[0]['@type'])->toBe('Person');
+
+    $literaturePayloads = extractJsonLdPayloads((string) $this->get('/literature')->assertOk()->getContent());
+    expect($literaturePayloads)->toHaveCount(2)
+        ->and($literaturePayloads[0]['@type'])->toBe('CollectionPage')
+        ->and($literaturePayloads[0]['url'])->toBe('http://localhost/literature')
+        ->and($literaturePayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $articlesIndexPayloads = extractJsonLdPayloads((string) $this->get('/articles')->assertOk()->getContent());
+    expect($articlesIndexPayloads)->toHaveCount(2)
+        ->and($articlesIndexPayloads[0]['@type'])->toBe('CollectionPage')
+        ->and($articlesIndexPayloads[0]['url'])->toBe('http://localhost/articles')
+        ->and($articlesIndexPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $poemsIndexPayloads = extractJsonLdPayloads((string) $this->get('/poems')->assertOk()->getContent());
+    expect($poemsIndexPayloads)->toHaveCount(2)
+        ->and($poemsIndexPayloads[0]['@type'])->toBe('CollectionPage')
+        ->and($poemsIndexPayloads[0]['url'])->toBe('http://localhost/poems')
+        ->and($poemsIndexPayloads[1]['@type'])->toBe('BreadcrumbList');
 
     $booksPayloads = extractJsonLdPayloads((string) $this->get('/books')->assertOk()->getContent());
     expect($booksPayloads)->toHaveCount(2)

@@ -6,6 +6,8 @@ namespace Src\Archive\Infrastructure\Content;
 
 use League\CommonMark\GithubFlavoredMarkdownConverter;
 use Src\Archive\Application\Exception\ContentSourceException;
+use Src\Archive\Domain\Text\ProseCleaningMode;
+use Src\Archive\Domain\Text\WordPressHtmlCleaner;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -13,16 +15,21 @@ final readonly class FrontmatterParser
 {
     private GithubFlavoredMarkdownConverter $markdownConverter;
 
-    public function __construct()
-    {
+    public function __construct(
+        private WordPressHtmlCleaner $htmlCleaner = new WordPressHtmlCleaner,
+    ) {
         $this->markdownConverter = new GithubFlavoredMarkdownConverter([
             'html_input' => 'allow',
             'allow_unsafe_links' => false,
         ]);
     }
 
-    public function parse(string $rawContent, bool $isMarkdown, string $sourceName): FrontmatterDocument
-    {
+    public function parse(
+        string $rawContent,
+        bool $isMarkdown,
+        string $sourceName,
+        ProseCleaningMode $cleaningMode = ProseCleaningMode::PrivacyPolicy,
+    ): FrontmatterDocument {
         $normalized = str_replace(["\r\n", "\r"], "\n", $rawContent);
         $normalized = ltrim($normalized, "\xEF\xBB\xBF");
 
@@ -48,13 +55,15 @@ final readonly class FrontmatterParser
         }
 
         $rawBody = trim($matches[2]);
-        $bodyHtml = $isMarkdown
+        $compiledHtml = $isMarkdown
             ? trim($this->markdownConverter->convert($rawBody)->getContent())
             : $rawBody;
 
+        $cleaned = $this->htmlCleaner->clean($compiledHtml, $cleaningMode);
+
         return new FrontmatterDocument(
             frontmatter: $parsed,
-            bodyHtml: $bodyHtml,
+            bodyHtml: $cleaned->bodyHtml,
         );
     }
 }

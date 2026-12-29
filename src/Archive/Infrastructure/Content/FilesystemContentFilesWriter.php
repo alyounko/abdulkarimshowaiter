@@ -10,21 +10,34 @@ use Symfony\Component\Yaml\Yaml;
 
 final readonly class FilesystemContentFilesWriter implements ContentFilesWriter
 {
+    private const CURATED_CATALOG_FILES = [
+        'artworks.yaml',
+        'ai-portraits.yaml',
+        'interviews.yaml',
+    ];
+
     public function __construct(
-        private string $profileTemplatePath,
+        private string $curatedContentDirectory,
+        private LegacyPublicationExtractor $publicationExtractor = new LegacyPublicationExtractor,
     ) {}
 
-    public function writeProseFiles(
+    public function writeArchiveFiles(
         string $outputDirectory,
         array $articles,
         array $editorialEssays,
         array $poetryLetters,
         string $privacyPolicyBodyHtml,
+        array $publications,
     ): void {
         $baseDir = rtrim($outputDirectory, '/\\');
         $this->ensureDirectory($baseDir);
 
         $this->writeProfileYaml($baseDir.DIRECTORY_SEPARATOR.'profile.yaml', $privacyPolicyBodyHtml);
+        $this->writeFile(
+            $baseDir.DIRECTORY_SEPARATOR.'publications.yaml',
+            $this->publicationExtractor->toYaml($publications),
+        );
+        $this->ensureCuratedCatalogFiles($baseDir);
 
         $articlesDir = $baseDir.DIRECTORY_SEPARATOR.'articles';
         $this->resetProseDirectory($articlesDir);
@@ -87,7 +100,8 @@ final readonly class FilesystemContentFilesWriter implements ContentFilesWriter
 
     private function writeProfileYaml(string $targetPath, string $privacyPolicyBodyHtml): void
     {
-        $sourcePath = is_file($targetPath) ? $targetPath : $this->profileTemplatePath;
+        $templatePath = rtrim($this->curatedContentDirectory, '/\\').DIRECTORY_SEPARATOR.'profile.yaml';
+        $sourcePath = is_file($targetPath) ? $targetPath : $templatePath;
 
         if (! is_file($sourcePath)) {
             throw new ContentSourceException(sprintf('Profile YAML template not found: %s', $sourcePath));
@@ -103,6 +117,27 @@ final readonly class FilesystemContentFilesWriter implements ContentFilesWriter
 
         $dumped = Yaml::dump($parsed, 4, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK);
         $this->writeFile($targetPath, $dumped);
+    }
+
+    private function ensureCuratedCatalogFiles(string $outputDirectory): void
+    {
+        $sourceBase = rtrim($this->curatedContentDirectory, '/\\');
+
+        foreach (self::CURATED_CATALOG_FILES as $filename) {
+            $sourcePath = $sourceBase.DIRECTORY_SEPARATOR.$filename;
+            $targetPath = $outputDirectory.DIRECTORY_SEPARATOR.$filename;
+
+            if (is_file($targetPath) || ! is_file($sourcePath)) {
+                continue;
+            }
+
+            $contents = file_get_contents($sourcePath);
+            if ($contents === false) {
+                throw new ContentSourceException(sprintf('Unable to read curated content file: %s', $sourcePath));
+            }
+
+            $this->writeFile($targetPath, $contents);
+        }
     }
 
     /**

@@ -180,8 +180,11 @@ it('extracts all 3 Books and 5 Diwans from legacy SQLite HTML with normalized ti
 });
 
 it('extracts identical 8 Publications from a temp copy of the real legacy database.sqlite when available', function (): void {
-    $legacyRepoRoot = 'c:/wamp64/www/abdulkarimshowaiter';
-    $legacySqlite = $legacyRepoRoot.'/database.sqlite';
+    $configuredSqlite = getenv('LEGACY_SQLITE_PATH');
+    $legacySqlite = is_string($configuredSqlite) && trim($configuredSqlite) !== ''
+        ? $configuredSqlite
+        : 'c:/wamp64/www/abdulkarimshowaiter/database.sqlite';
+    $legacyRepoRoot = dirname($legacySqlite);
 
     if (! is_file($legacySqlite)) {
         $this->markTestSkipped('External legacy database.sqlite is not present in this environment.');

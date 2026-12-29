@@ -139,3 +139,49 @@ it('rejects leftover wordpress.com or abdulkarymalshowaiter.com URLs outside str
     expect(fn () => $cleaner->clean($raw, ProseCleaningMode::Article))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('allows only safe href schemes and strips unsafe links, inline event handlers, and dangerous embedded tags', function (): void {
+    $raw = <<<'HTML'
+<p>
+  <a href="https://example.com/safe" onclick="alert(1)">رابط آمن</a>
+  <a href="http://example.com/http">رابط عادي</a>
+  <a href="mailto:reader@example.com">بريد</a>
+  <a href="/about">عن المؤلف</a>
+  <a href="#section-1">قسم</a>
+  <a href="javascript:alert(1)">رابط خبيث</a>
+  <a href="  JaVaScRiPt:alert(2)">رابط خبيث مشوش</a>
+  <a href="data:text/html,<script>alert(1)</script>">بيانات خبيثة</a>
+  <a href="vbscript:msgbox(1)">في بي سكريبت</a>
+  <a href="//evil.example/hijack">رابط بروتوكول نسبي</a>
+</p>
+<p>نص مع <img src="x" onerror="alert(1)" onload="alert(2)"> صورة خبيثة.</p>
+<iframe src="https://evil.example/embed"></iframe>
+<object data="evil.swf"></object>
+<embed src="evil.swf">
+<style>body { display: none; }</style>
+HTML;
+
+    $cleaner = new WordPressHtmlCleaner;
+    $cleaned = $cleaner->clean($raw, ProseCleaningMode::Article);
+
+    expect($cleaned->bodyHtml)
+        ->toContain('<a href="https://example.com/safe">رابط آمن</a>')
+        ->toContain('<a href="http://example.com/http">رابط عادي</a>')
+        ->toContain('<a href="mailto:reader@example.com">بريد</a>')
+        ->toContain('<a href="/about">عن المؤلف</a>')
+        ->toContain('<a href="#section-1">قسم</a>')
+        ->toContain('رابط خبيث')
+        ->toContain('رابط خبيث مشوش')
+        ->not->toContain('javascript:')
+        ->not->toContain('JaVaScRiPt:')
+        ->not->toContain('data:text/html')
+        ->not->toContain('vbscript:')
+        ->not->toContain('//evil.example')
+        ->not->toContain('onclick=')
+        ->not->toContain('onerror=')
+        ->not->toContain('onload=')
+        ->not->toContain('<iframe')
+        ->not->toContain('<object')
+        ->not->toContain('<embed')
+        ->not->toContain('<style');
+});

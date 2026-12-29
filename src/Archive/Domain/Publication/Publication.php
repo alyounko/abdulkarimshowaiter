@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Src\Archive\Domain\Publication;
 
 use InvalidArgumentException;
+use Src\Archive\Domain\ValueObject\ArchiveSlug;
 
 final readonly class Publication
 {
-    private const SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
-
     public string $slug;
 
     public PublicationType $type;
@@ -36,10 +35,7 @@ final readonly class Publication
         ?string $legacyPdfPath,
         int $sortOrder,
     ) {
-        $trimmedSlug = trim($slug);
-        if (preg_match(self::SLUG_PATTERN, $trimmedSlug) !== 1) {
-            throw new InvalidArgumentException(sprintf('Publication slug "%s" must be lowercase ASCII kebab-case.', $slug));
-        }
+        $validatedSlug = (new ArchiveSlug($slug))->value;
 
         $trimmedTitle = trim($title);
         if ($trimmedTitle === '') {
@@ -68,7 +64,7 @@ final readonly class Publication
             throw new InvalidArgumentException('Publication sort order must be zero or positive.');
         }
 
-        $this->slug = $trimmedSlug;
+        $this->slug = $validatedSlug;
         $this->type = $type;
         $this->title = $trimmedTitle;
         $this->cover = $cover;

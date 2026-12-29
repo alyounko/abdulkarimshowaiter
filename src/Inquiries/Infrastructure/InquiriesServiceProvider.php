@@ -52,10 +52,7 @@ final class InquiriesServiceProvider extends ServiceProvider
                     }
 
                     return response(
-                        view()->first(
-                            ['errors.429', 'pages.contact-throttled'],
-                            ['retryAfter' => (int) ($headers['Retry-After'] ?? 600)],
-                        ),
+                        view('errors.429', ['retryAfter' => (int) ($headers['Retry-After'] ?? 600)]),
                         Response::HTTP_TOO_MANY_REQUESTS,
                         $headers,
                     );

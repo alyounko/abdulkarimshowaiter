@@ -158,7 +158,8 @@ it('serves /poems from CachedArchiveCatalog without hitting the database until i
 it('renders all 26 canonical /poems/{letter} pages with preserved poem-verse blocks, hemistich separators, zero nested strong bloat, and baseline parity', function (): void {
     $this->artisan('archive:sync')->assertSuccessful();
 
-    $baselinePath = 'C:/wt/aks/notes/legacy-characterization-baseline.json';
+    $baselinePath = base_path('tests/Fixtures/legacy-characterization-baseline.json');
+    expect(is_file($baselinePath))->toBeTrue('Expected legacy baseline fixture at '.$baselinePath);
     $baselineByLegacySlug = [];
     if (is_file($baselinePath)) {
         $rawBaseline = (string) file_get_contents($baselinePath);

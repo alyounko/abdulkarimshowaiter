@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Src\Archive\Domain\AuthorProfile;
 
 use InvalidArgumentException;
+use Src\Archive\Domain\Text\ProseSafetyAssertion;
 
 final readonly class AuthorProfile
 {
@@ -45,11 +46,11 @@ final readonly class AuthorProfile
         array $curatedQuotes,
         array $careerStats,
     ) {
-        $this->fullName = self::requireNonEmpty($fullName, 'Author full name');
-        $this->heroTitle = self::requireNonEmpty($heroTitle, 'Author hero title');
-        $this->heroSubtitle = self::requireNonEmpty($heroSubtitle, 'Author hero subtitle');
-        $this->birthDate = self::requireNonEmpty($birthDate, 'Author birth date');
-        $this->socialStatus = self::requireNonEmpty($socialStatus, 'Author social status');
+        $this->fullName = ProseSafetyAssertion::requireNonEmpty($fullName, 'Author full name');
+        $this->heroTitle = ProseSafetyAssertion::requireNonEmpty($heroTitle, 'Author hero title');
+        $this->heroSubtitle = ProseSafetyAssertion::requireNonEmpty($heroSubtitle, 'Author hero subtitle');
+        $this->birthDate = ProseSafetyAssertion::requireNonEmpty($birthDate, 'Author birth date');
+        $this->socialStatus = ProseSafetyAssertion::requireNonEmpty($socialStatus, 'Author social status');
 
         if ($biographyParagraphs === []) {
             throw new InvalidArgumentException('AuthorProfile requires at least one biography paragraph.');
@@ -57,7 +58,7 @@ final readonly class AuthorProfile
 
         $normalizedParagraphs = [];
         foreach ($biographyParagraphs as $paragraph) {
-            $normalizedParagraphs[] = self::requireNonEmpty($paragraph, 'Biography paragraph');
+            $normalizedParagraphs[] = ProseSafetyAssertion::requireNonEmpty($paragraph, 'Biography paragraph');
         }
 
         if ($curatedQuotes === []) {
@@ -72,16 +73,5 @@ final readonly class AuthorProfile
         $this->portrait = $portrait;
         $this->curatedQuotes = $curatedQuotes;
         $this->careerStats = $careerStats;
-    }
-
-    private static function requireNonEmpty(string $value, string $field): string
-    {
-        $trimmed = trim($value);
-
-        if ($trimmed === '') {
-            throw new InvalidArgumentException(sprintf('%s must not be empty.', $field));
-        }
-
-        return $trimmed;
     }
 }

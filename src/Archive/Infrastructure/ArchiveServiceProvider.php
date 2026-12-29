@@ -6,7 +6,6 @@ namespace Src\Archive\Infrastructure;
 
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\ServiceProvider;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\ArchiveContentSync;
@@ -22,13 +21,12 @@ use Src\Archive\Application\Port\LegacyRedirectMapReader;
 use Src\Archive\Application\Redirect\DefaultLegacyRedirectResolver;
 use Src\Archive\Application\Seo\StructuredDataBuilder;
 use Src\Archive\Domain\Text\WordPressHtmlCleaner;
-use Src\Archive\Infrastructure\Console\ArchiveExportSqlCommand;
 use Src\Archive\Infrastructure\Console\ArchiveImportLegacyCommand;
 use Src\Archive\Infrastructure\Console\ArchiveSyncCommand;
 use Src\Archive\Infrastructure\Content\FilesystemContentFilesWriter;
 use Src\Archive\Infrastructure\Content\FrontmatterParser;
+use Src\Archive\Infrastructure\Content\LegacyPublicationExtractor;
 use Src\Archive\Infrastructure\Content\YamlContentSourceReader;
-use Src\Archive\Infrastructure\Export\MariaDbSqlExporter;
 use Src\Archive\Infrastructure\Http\PublicationPdfFileResolver;
 use Src\Archive\Infrastructure\Import\SqliteLegacyDatabaseReader;
 use Src\Archive\Infrastructure\Persistence\EloquentArchiveContentWriter;
@@ -40,34 +38,49 @@ use Src\Archive\Infrastructure\Query\EloquentLegacyRedirectMapReader;
 
 final class ArchiveServiceProvider extends ServiceProvider
 {
-    private const DEFAULT_LEGACY_SQLITE_PATH = 'c:/wamp64/www/abdulkarimshowaiter/database.sqlite';
-
     public function register(): void
     {
-        $this->app->singleton(FrontmatterParser::class);
         $this->app->singleton(WordPressHtmlCleaner::class);
-        $this->app->singleton(SqliteLegacyDatabaseReader::class);
+        $this->app->singleton(LegacyPublicationExtractor::class);
         $this->app->singleton(EloquentArchiveContentWriter::class);
         $this->app->singleton(EloquentArchiveCatalog::class);
         $this->app->singleton(EloquentArchiveSearch::class);
         $this->app->singleton(EloquentLegacyRedirectMapReader::class);
 
-        $this->app->singleton(MariaDbSqlExporter::class, static function (Application $app): MariaDbSqlExporter {
-            /** @var ConnectionInterface $connection */
-            $connection = $app->make(ConnectionInterface::class);
+        $this->app->singleton(FrontmatterParser::class, static function (Application $app): FrontmatterParser {
+            /** @var WordPressHtmlCleaner $cleaner */
+            $cleaner = $app->make(WordPressHtmlCleaner::class);
 
-            return new MariaDbSqlExporter($connection);
+            return new FrontmatterParser($cleaner);
+        });
+
+        $this->app->singleton(SqliteLegacyDatabaseReader::class, static function (Application $app): SqliteLegacyDatabaseReader {
+            /** @var LegacyPublicationExtractor $extractor */
+            $extractor = $app->make(LegacyPublicationExtractor::class);
+
+            return new SqliteLegacyDatabaseReader(
+                publicationExtractor: $extractor,
+                curatedPublicationsDirectory: public_path('media/publications'),
+            );
         });
 
         $this->app->singleton(YamlContentSourceReader::class, static function (Application $app): YamlContentSourceReader {
             /** @var FrontmatterParser $parser */
             $parser = $app->make(FrontmatterParser::class);
+            /** @var WordPressHtmlCleaner $cleaner */
+            $cleaner = $app->make(WordPressHtmlCleaner::class);
 
-            return new YamlContentSourceReader($parser);
+            return new YamlContentSourceReader($parser, $cleaner);
         });
 
-        $this->app->singleton(FilesystemContentFilesWriter::class, static function (): FilesystemContentFilesWriter {
-            return new FilesystemContentFilesWriter(base_path('content/profile.yaml'));
+        $this->app->singleton(FilesystemContentFilesWriter::class, static function (Application $app): FilesystemContentFilesWriter {
+            /** @var LegacyPublicationExtractor $extractor */
+            $extractor = $app->make(LegacyPublicationExtractor::class);
+
+            return new FilesystemContentFilesWriter(
+                curatedContentDirectory: base_path('content'),
+                publicationExtractor: $extractor,
+            );
         });
 
         $this->app->singleton(PublicationPdfFileResolver::class, static function (): PublicationPdfFileResolver {
@@ -141,13 +154,24 @@ final class ArchiveServiceProvider extends ServiceProvider
             /** @var ArchiveContentSync $contentSync */
             $contentSync = $app->make(ArchiveContentSync::class);
 
+            $configuredSqlitePath = config('archive.legacy_sqlite_path');
+            $defaultSourcePath = is_string($configuredSqlitePath) && trim($configuredSqlitePath) !== ''
+                ? $configuredSqlitePath
+                : base_path('database.sqlite');
+
+            $configuredMediaRoot = config('archive.legacy_media_root');
+            $defaultMediaSourceRoot = is_string($configuredMediaRoot) && trim($configuredMediaRoot) !== ''
+                ? $configuredMediaRoot
+                : null;
+
             return new ImportLegacyProse(
                 legacyReader: $legacyReader,
                 cleaner: $cleaner,
                 filesWriter: $filesWriter,
                 contentSync: $contentSync,
-                defaultSourcePath: self::DEFAULT_LEGACY_SQLITE_PATH,
+                defaultSourcePath: $defaultSourcePath,
                 defaultOutputDirectory: base_path('content'),
+                defaultMediaSourceRoot: $defaultMediaSourceRoot,
             );
         });
     }
@@ -160,7 +184,6 @@ final class ArchiveServiceProvider extends ServiceProvider
             $this->commands([
                 ArchiveSyncCommand::class,
                 ArchiveImportLegacyCommand::class,
-                ArchiveExportSqlCommand::class,
             ]);
         }
     }

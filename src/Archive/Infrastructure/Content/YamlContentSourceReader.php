@@ -28,6 +28,8 @@ use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Domain\Text\ArabicTextNormalizer;
 use Src\Archive\Domain\Text\ExcerptGenerator;
 use Src\Archive\Domain\Text\HtmlPlainTextExtractor;
+use Src\Archive\Domain\Text\ProseCleaningMode;
+use Src\Archive\Domain\Text\WordPressHtmlCleaner;
 use Src\Archive\Domain\ValueObject\ArchiveSlug;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -47,6 +49,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
 
     public function __construct(
         private FrontmatterParser $frontmatterParser = new FrontmatterParser,
+        private WordPressHtmlCleaner $htmlCleaner = new WordPressHtmlCleaner,
     ) {}
 
     public function readArchiveContent(string $directory): ArchiveContentBundle
@@ -258,9 +261,16 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         }
 
         $articles = [];
+        $seenSlugs = [];
         foreach ($this->listProseFiles($directory) as $filePath) {
-            $doc = $this->parseFile($filePath);
+            $doc = $this->parseFile($filePath, ProseCleaningMode::Article);
             $meta = $doc->frontmatter;
+
+            $slug = new ArchiveSlug($this->requireString($meta, 'slug'));
+            if (isset($seenSlugs[$slug->value])) {
+                throw new ContentSourceException(sprintf('Duplicate article slug "%s" in %s.', $slug->value, $directory));
+            }
+            $seenSlugs[$slug->value] = true;
 
             $title = $this->requireString($meta, 'title');
             $bodyHtml = $doc->bodyHtml;
@@ -270,7 +280,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
                 : ExcerptGenerator::fromPlainText($plainText);
 
             $articles[] = new Article(
-                slug: new ArchiveSlug($this->requireString($meta, 'slug')),
+                slug: $slug,
                 title: $title,
                 bodyHtml: $bodyHtml,
                 plainText: $plainText,
@@ -298,9 +308,16 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         }
 
         $essays = [];
+        $seenSlugs = [];
         foreach ($this->listProseFiles($directory) as $filePath) {
-            $doc = $this->parseFile($filePath);
+            $doc = $this->parseFile($filePath, ProseCleaningMode::EditorialEssay);
             $meta = $doc->frontmatter;
+
+            $slug = new ArchiveSlug($this->requireString($meta, 'slug'));
+            if (isset($seenSlugs[$slug->value])) {
+                throw new ContentSourceException(sprintf('Duplicate editorial essay slug "%s" in %s.', $slug->value, $directory));
+            }
+            $seenSlugs[$slug->value] = true;
 
             $title = $this->requireString($meta, 'title');
             $hubValue = $this->requireString($meta, 'contextual_hub');
@@ -320,7 +337,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
                 : ExcerptGenerator::fromPlainText($plainText);
 
             $essays[] = new EditorialEssay(
-                slug: new ArchiveSlug($this->requireString($meta, 'slug')),
+                slug: $slug,
                 title: $title,
                 contextualHub: $hub,
                 bodyHtml: $bodyHtml,
@@ -345,9 +362,16 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         }
 
         $letters = [];
+        $seenSlugs = [];
         foreach ($this->listProseFiles($directory) as $filePath) {
-            $doc = $this->parseFile($filePath);
+            $doc = $this->parseFile($filePath, ProseCleaningMode::PoetryLetter);
             $meta = $doc->frontmatter;
+
+            $slug = new ArchiveSlug($this->requireString($meta, 'slug'));
+            if (isset($seenSlugs[$slug->value])) {
+                throw new ContentSourceException(sprintf('Duplicate poetry letter slug "%s" in %s.', $slug->value, $directory));
+            }
+            $seenSlugs[$slug->value] = true;
 
             $letterName = $this->requireString($meta, 'letter_name');
             $title = $this->requireString($meta, 'title');
@@ -355,7 +379,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
             $plainText = HtmlPlainTextExtractor::extract($bodyHtml);
 
             $letters[] = new PoetryLetter(
-                slug: new ArchiveSlug($this->requireString($meta, 'slug')),
+                slug: $slug,
                 letterName: $letterName,
                 title: $title,
                 bodyHtml: $bodyHtml,
@@ -401,7 +425,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
         return $files;
     }
 
-    private function parseFile(string $filePath): FrontmatterDocument
+    private function parseFile(string $filePath, ProseCleaningMode $cleaningMode): FrontmatterDocument
     {
         $raw = file_get_contents($filePath);
         if ($raw === false) {
@@ -410,7 +434,7 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
 
         $isMarkdown = strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'md';
 
-        return $this->frontmatterParser->parse($raw, $isMarkdown, $filePath);
+        return $this->frontmatterParser->parse($raw, $isMarkdown, $filePath, $cleaningMode);
     }
 
     /**
@@ -526,7 +550,9 @@ final readonly class YamlContentSourceReader implements ContentSourceReader
      */
     private function buildPrivacyPolicy(array $data): PrivacyPolicy
     {
-        $bodyHtml = $this->requireString($data, 'body_html');
+        $rawBodyHtml = $this->requireString($data, 'body_html');
+        $cleaned = $this->htmlCleaner->clean($rawBodyHtml, ProseCleaningMode::PrivacyPolicy);
+        $bodyHtml = $cleaned->bodyHtml;
         $plainText = isset($data['plain_text']) && is_string($data['plain_text']) && trim($data['plain_text']) !== ''
             ? $data['plain_text']
             : HtmlPlainTextExtractor::extract($bodyHtml);

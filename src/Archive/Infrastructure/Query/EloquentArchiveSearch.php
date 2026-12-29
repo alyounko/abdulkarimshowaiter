@@ -262,9 +262,7 @@ final readonly class EloquentArchiveSearch implements ArchiveSearch
     {
         $connection = $builder->getConnection();
         $driver = $connection instanceof Connection ? $connection->getDriverName() : 'sqlite';
-        $sql = $driver === 'sqlite'
-            ? "normalized_search_text LIKE ? ESCAPE '\\'"
-            : "normalized_search_text LIKE ? ESCAPE '\\\\'";
+        $sql = 'normalized_search_text LIKE ? '.self::likeEscapeClause($driver);
 
         foreach ($patterns as $pattern) {
             $builder->whereRaw($sql, [$pattern]);

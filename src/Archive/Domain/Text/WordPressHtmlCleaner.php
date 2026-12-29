@@ -14,7 +14,7 @@ final readonly class WordPressHtmlCleaner
 {
     private const ROOT_ID = 'wp-cleaner-root';
 
-    private const REMOVED_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'form'];
+    private const REMOVED_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'form', 'img'];
 
     private const REMOVED_CLASSES = ['wp-block-buttons', 'wp-block-button', 'wp-block-spacer'];
 
@@ -132,7 +132,13 @@ final readonly class WordPressHtmlCleaner
             }
 
             if ($tag === 'div') {
-                $this->unwrapElement($child);
+                $classes = $this->parseClasses($child->getAttribute('class'));
+                if (in_array('article-author', $classes, true)) {
+                    $this->stripAllAttributes($child);
+                    $child->setAttribute('class', 'article-author');
+                } else {
+                    $this->unwrapElement($child);
+                }
 
                 continue;
             }
@@ -151,7 +157,7 @@ final readonly class WordPressHtmlCleaner
 
             if ($tag === 'a') {
                 $href = trim($child->getAttribute('href'));
-                if ($href === '' || $href === '#') {
+                if (! $this->isSafeHref($href)) {
                     $this->unwrapElement($child);
 
                     continue;
@@ -383,6 +389,24 @@ final readonly class WordPressHtmlCleaner
 
         if ($elements === []) {
             return null;
+        }
+
+        $lastElement = $elements[count($elements) - 1];
+        if (
+            strtolower($lastElement->tagName) === 'div'
+            && in_array('article-author', $this->parseClasses($lastElement->getAttribute('class')), true)
+        ) {
+            $existingLines = [];
+            foreach ($lastElement->childNodes as $childNode) {
+                if ($childNode instanceof DOMElement) {
+                    $line = $this->normalizeInlineWhitespace($childNode->textContent);
+                    if ($line !== '') {
+                        $existingLines[] = $line;
+                    }
+                }
+            }
+
+            return $existingLines !== [] ? implode("\n", $existingLines) : null;
         }
 
         $collected = [];
@@ -631,6 +655,26 @@ final readonly class WordPressHtmlCleaner
 
         return preg_match('/^(?:م\s*)?\d{1,4}\s*[\/\-]\s*\d{1,2}\s*[\/\-]\s*\d{1,4}\s*م?$/u', $text) === 1
             || preg_match('/^الموافق\s+.+هـ$/u', $text) === 1;
+    }
+
+    private function isSafeHref(string $href): bool
+    {
+        if ($href === '' || $href === '#') {
+            return false;
+        }
+
+        if (str_starts_with($href, '#')) {
+            return true;
+        }
+
+        if (str_starts_with($href, '/')) {
+            return ! str_starts_with($href, '//');
+        }
+
+        // Strip ASCII control characters and whitespace before scheme inspection to block obfuscated schemes.
+        $normalized = preg_replace('/[\x00-\x20]+/', '', $href) ?? $href;
+
+        return preg_match('/^(?:https?:\/\/|mailto:)/i', $normalized) === 1;
     }
 
     private function normalizeInlineWhitespace(string $text): string

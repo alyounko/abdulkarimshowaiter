@@ -10,6 +10,10 @@
 @section('og_title', 'المقالات - د. عبد الكريم الشويطر')
 @section('og_description', 'مجموعة من المقالات الفكرية والأدبية والوطنية بقلم الدكتور عبد الكريم الشويطر.')
 
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
+
 @section('content')
 <div class="standard-hero text-center py-4">
     <div class="container py-3">

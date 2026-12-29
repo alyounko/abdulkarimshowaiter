@@ -99,13 +99,20 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
 
     public function publicationBySlug(string $slug): ?PublicationView
     {
-        $cached = $this->cache->remember(
-            $this->versionedKey('publications.slug.'.hash('sha256', $slug)),
-            self::TTL_SECONDS,
-            fn (): PublicationView|string => $this->inner->publicationBySlug($slug) ?? self::NOT_FOUND_SENTINEL,
-        );
+        $key = $this->versionedKey('publications.slug.'.hash('sha256', $slug));
+        $cached = $this->cache->get($key);
 
-        return $cached instanceof PublicationView ? $cached : null;
+        if ($cached instanceof PublicationView) {
+            return $cached;
+        }
+
+        // Do not cache unknown-slug misses to prevent unbounded cache key flooding.
+        $publication = $this->inner->publicationBySlug($slug);
+        if ($publication !== null) {
+            $this->cache->put($key, $publication, self::TTL_SECONDS);
+        }
+
+        return $publication;
     }
 
     /**
@@ -269,13 +276,20 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
 
     public function editorialEssayBySlug(string $slug): ?EditorialEssayView
     {
-        $cached = $this->cache->remember(
-            $this->versionedKey('editorial_essays.slug.'.hash('sha256', $slug)),
-            self::TTL_SECONDS,
-            fn (): EditorialEssayView|string => $this->inner->editorialEssayBySlug($slug) ?? self::NOT_FOUND_SENTINEL,
-        );
+        $key = $this->versionedKey('editorial_essays.slug.'.hash('sha256', $slug));
+        $cached = $this->cache->get($key);
 
-        return $cached instanceof EditorialEssayView ? $cached : null;
+        if ($cached instanceof EditorialEssayView) {
+            return $cached;
+        }
+
+        // Do not cache unknown-slug misses to prevent unbounded cache key flooding.
+        $essay = $this->inner->editorialEssayBySlug($slug);
+        if ($essay !== null) {
+            $this->cache->put($key, $essay, self::TTL_SECONDS);
+        }
+
+        return $essay;
     }
 
     /**

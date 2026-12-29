@@ -36,11 +36,15 @@ Route::get('/', HomeController::class)->name('archive.home');
 Route::get('/about', AuthorProfileController::class)->name('archive.about');
 Route::get('/literature', LiteratureHubController::class)->name('archive.literature');
 Route::get('/articles', ArticlesIndexController::class)->name('archive.articles.index');
-Route::get('/articles/{slug}', ArticleShowController::class)->name('archive.articles.show');
+Route::get('/articles/{slug}', ArticleShowController::class)
+    ->where('slug', '[a-z0-9-]+')
+    ->name('archive.articles.show');
 Route::get('/books', BooksController::class)->name('archive.books');
 Route::get('/diwans', DiwansController::class)->name('archive.diwans');
 Route::get('/poems', PoetryAnthologyController::class)->name('archive.poems.index');
-Route::get('/poems/{letter}', PoetryLetterController::class)->name('archive.poems.show');
+Route::get('/poems/{letter}', PoetryLetterController::class)
+    ->where('letter', '[a-z0-9-]+')
+    ->name('archive.poems.show');
 Route::get('/publications/{slug}/read', PublicationReaderController::class)
     ->where('slug', '[a-z0-9-]+')
     ->name('archive.publications.read');
@@ -51,9 +55,9 @@ Route::get('/interviews', InterviewsController::class)->name('archive.interviews
 Route::get('/privacy', PrivacyPolicyController::class)->name('archive.privacy');
 Route::get('/artworks', ArtworksGalleryController::class)->name('archive.artworks');
 Route::get('/ai-portraits', AiPortraitsGalleryController::class)->name('archive.ai_portraits');
-Route::get('/essays/{slug}', EditorialEssayController::class)->name('archive.essays.show');
-Route::get('/api/search', ArchiveSearchController::class)->name('archive.api.search');
-Route::get('/search.php', ArchiveSearchController::class)->name('archive.legacy.search');
+Route::get('/essays/{slug}', EditorialEssayController::class)
+    ->where('slug', '[a-z0-9-]+')
+    ->name('archive.essays.show');
 
 $statelessJsonExcludedMiddleware = [
     EncryptCookies::class,
@@ -63,6 +67,14 @@ $statelessJsonExcludedMiddleware = [
     PreventRequestForgery::class,
     ResolveViewMode::class,
 ];
+
+Route::get('/api/search', ArchiveSearchController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.api.search');
+
+Route::get('/search.php', ArchiveSearchController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.legacy.search');
 
 Route::get('/api/articles', WritingsFeedApiController::class)
     ->withoutMiddleware($statelessJsonExcludedMiddleware)

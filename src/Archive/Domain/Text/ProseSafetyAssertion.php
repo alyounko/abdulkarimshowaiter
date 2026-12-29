@@ -18,6 +18,18 @@ final class ProseSafetyAssertion
             throw new InvalidArgumentException(sprintf('%s bodyHtml must not contain script tags.', $context));
         }
 
+        if (preg_match('/<(?:iframe|object|embed|style)\b/i', $html) === 1) {
+            throw new InvalidArgumentException(sprintf('%s bodyHtml must not contain iframe, object, embed, or style tags.', $context));
+        }
+
+        if (preg_match('/\bon(?:error|load)\s*=/i', $html) === 1 || preg_match('/<[^>]+\bon[a-z]+\s*=/i', $html) === 1) {
+            throw new InvalidArgumentException(sprintf('%s bodyHtml must not contain inline event handler attributes.', $context));
+        }
+
+        if (preg_match('/javascript\s*:/i', $html) === 1) {
+            throw new InvalidArgumentException(sprintf('%s bodyHtml must not contain javascript: URIs.', $context));
+        }
+
         if (stripos($html, 'wordpress.com') !== false) {
             throw new InvalidArgumentException(sprintf('%s bodyHtml must not contain wordpress.com URLs.', $context));
         }
