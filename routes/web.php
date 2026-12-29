@@ -20,6 +20,7 @@ use Src\Archive\Infrastructure\Http\Controller\DiwansController;
 use Src\Archive\Infrastructure\Http\Controller\EditorialEssayController;
 use Src\Archive\Infrastructure\Http\Controller\HomeController;
 use Src\Archive\Infrastructure\Http\Controller\InterviewsController;
+use Src\Archive\Infrastructure\Http\Controller\LegacyRedirectController;
 use Src\Archive\Infrastructure\Http\Controller\LegacyWritingsFeedApiController;
 use Src\Archive\Infrastructure\Http\Controller\LiteratureHubController;
 use Src\Archive\Infrastructure\Http\Controller\PoetryAnthologyController;
@@ -68,3 +69,15 @@ Route::get('/api/articles', WritingsFeedApiController::class)
 Route::get('/api.php', LegacyWritingsFeedApiController::class)
     ->withoutMiddleware($statelessJsonExcludedMiddleware)
     ->name('archive.api.legacy_articles');
+
+Route::get('/index.php', [LegacyRedirectController::class, 'index'])
+    ->name('archive.legacy.index');
+Route::get('/page.php', [LegacyRedirectController::class, 'page'])
+    ->name('archive.legacy.page');
+Route::get('/pdf-reader.php', [LegacyRedirectController::class, 'pdfReader'])
+    ->name('archive.legacy.pdf_reader');
+Route::get('/download.php', [LegacyRedirectController::class, 'pdfDownload'])
+    ->name('archive.legacy.pdf_download');
+
+Route::fallback([LegacyRedirectController::class, 'fallback'])
+    ->name('archive.legacy.fallback');

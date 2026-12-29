@@ -11,11 +11,14 @@ use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\ArchiveContentSync;
 use Src\Archive\Application\ArchiveSearch;
 use Src\Archive\Application\ImportLegacyProse;
+use Src\Archive\Application\LegacyRedirectResolver;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Application\Port\ContentFilesWriter;
 use Src\Archive\Application\Port\ContentSourceReader;
 use Src\Archive\Application\Port\LegacyDatabaseReader;
+use Src\Archive\Application\Port\LegacyRedirectMapReader;
+use Src\Archive\Application\Redirect\DefaultLegacyRedirectResolver;
 use Src\Archive\Domain\Text\WordPressHtmlCleaner;
 use Src\Archive\Infrastructure\Console\ArchiveImportLegacyCommand;
 use Src\Archive\Infrastructure\Console\ArchiveSyncCommand;
@@ -26,8 +29,10 @@ use Src\Archive\Infrastructure\Http\PublicationPdfFileResolver;
 use Src\Archive\Infrastructure\Import\SqliteLegacyDatabaseReader;
 use Src\Archive\Infrastructure\Persistence\EloquentArchiveContentWriter;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
+use Src\Archive\Infrastructure\Query\CachedLegacyRedirectMapReader;
 use Src\Archive\Infrastructure\Query\EloquentArchiveCatalog;
 use Src\Archive\Infrastructure\Query\EloquentArchiveSearch;
+use Src\Archive\Infrastructure\Query\EloquentLegacyRedirectMapReader;
 
 final class ArchiveServiceProvider extends ServiceProvider
 {
@@ -41,6 +46,7 @@ final class ArchiveServiceProvider extends ServiceProvider
         $this->app->singleton(EloquentArchiveContentWriter::class);
         $this->app->singleton(EloquentArchiveCatalog::class);
         $this->app->singleton(EloquentArchiveSearch::class);
+        $this->app->singleton(EloquentLegacyRedirectMapReader::class);
 
         $this->app->singleton(YamlContentSourceReader::class, static function (Application $app): YamlContentSourceReader {
             /** @var FrontmatterParser $parser */
@@ -77,6 +83,18 @@ final class ArchiveServiceProvider extends ServiceProvider
         $this->app->bind(ArchiveCatalog::class, CachedArchiveCatalog::class);
         $this->app->bind(ArchiveCacheInvalidator::class, CachedArchiveCatalog::class);
         $this->app->bind(ArchiveSearch::class, EloquentArchiveSearch::class);
+
+        $this->app->singleton(CachedLegacyRedirectMapReader::class, static function (Application $app): CachedLegacyRedirectMapReader {
+            /** @var EloquentLegacyRedirectMapReader $inner */
+            $inner = $app->make(EloquentLegacyRedirectMapReader::class);
+            /** @var CacheFactory $cacheFactory */
+            $cacheFactory = $app->make(CacheFactory::class);
+
+            return new CachedLegacyRedirectMapReader($inner, $cacheFactory->store());
+        });
+
+        $this->app->bind(LegacyRedirectMapReader::class, CachedLegacyRedirectMapReader::class);
+        $this->app->bind(LegacyRedirectResolver::class, DefaultLegacyRedirectResolver::class);
 
         $this->app->singleton(ArchiveContentSync::class, static function (Application $app): ArchiveContentSync {
             /** @var ContentSourceReader $reader */
