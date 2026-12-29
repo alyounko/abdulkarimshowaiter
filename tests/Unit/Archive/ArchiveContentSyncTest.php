@@ -13,6 +13,8 @@ use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
+use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 use Src\Archive\Domain\Publication\CoverImage;
 use Src\Archive\Domain\Publication\Publication;
@@ -84,23 +86,45 @@ function makeSamplePublications(): array
     ];
 }
 
-it('reads profile content and publications, upserts them, and invalidates the catalog cache', function (): void {
+it('reads profile, publication, and gallery content, upserts them, and invalidates the catalog cache', function (): void {
     $bundle = makeSampleProfileBundle();
     $publications = makeSamplePublications();
+    $sampleArtwork = new GalleryItem(
+        collection: GalleryCollection::Artwork,
+        slug: 'artwork-01',
+        label: 'لوحة 1',
+        imagePath: '/media/artworks/artwork-01.png',
+        webpPath: '/media/artworks/artwork-01.webp',
+        sortOrder: 1,
+    );
+    $samplePortrait = new GalleryItem(
+        collection: GalleryCollection::AiPortrait,
+        slug: 'portrait-01',
+        label: 'بورتريه 1',
+        imagePath: '/media/ai-portraits/portrait-01.png',
+        webpPath: '/media/ai-portraits/portrait-01.webp',
+        sortOrder: 1,
+    );
+
     $readDirectories = [];
     $written = [];
     $writtenPublications = [];
+    $writtenGalleries = [];
     $invalidations = 0;
 
-    $reader = new class($bundle, $publications, $readDirectories) implements ContentSourceReader
+    $reader = new class($bundle, $publications, [$sampleArtwork], [$samplePortrait], $readDirectories) implements ContentSourceReader
     {
         /**
          * @param  list<Publication>  $publications
+         * @param  list<GalleryItem>  $artworks
+         * @param  list<GalleryItem>  $portraits
          * @param  list<string>  $readDirectories
          */
         public function __construct(
             private readonly ProfileContentBundle $bundle,
             private readonly array $publications,
+            private readonly array $artworks,
+            private readonly array $portraits,
             public array &$readDirectories,
         ) {}
 
@@ -115,17 +139,27 @@ it('reads profile content and publications, upserts them, and invalidates the ca
         {
             return $this->publications;
         }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return match ($collection) {
+                GalleryCollection::Artwork => $this->artworks,
+                GalleryCollection::AiPortrait => $this->portraits,
+            };
+        }
     };
 
-    $writer = new class($written, $writtenPublications) implements ArchiveContentWriter
+    $writer = new class($written, $writtenPublications, $writtenGalleries) implements ArchiveContentWriter
     {
         /**
          * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $written
          * @param  list<list<Publication>>  $writtenPublications
+         * @param  array<string, list<GalleryItem>>  $writtenGalleries
          */
         public function __construct(
             public array &$written,
             public array &$writtenPublications,
+            public array &$writtenGalleries,
         ) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
@@ -136,6 +170,11 @@ it('reads profile content and publications, upserts them, and invalidates the ca
         public function upsertPublications(array $publications): void
         {
             $this->writtenPublications[] = $publications;
+        }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+        {
+            $this->writtenGalleries[$collection->value] = $items;
         }
     };
 
@@ -156,6 +195,8 @@ it('reads profile content and publications, upserts them, and invalidates the ca
     expect($report->authorProfileSynced)->toBeTrue()
         ->and($report->privacyPolicySynced)->toBeTrue()
         ->and($report->publicationsSynced)->toBe(2)
+        ->and($report->artworksSynced)->toBe(1)
+        ->and($report->aiPortraitsSynced)->toBe(1)
         ->and($report->sourceDirectory)->toBe('/archive/content')
         ->and($readDirectories)->toBe(['/archive/content'])
         ->and($written)->toHaveCount(1)
@@ -163,10 +204,12 @@ it('reads profile content and publications, upserts them, and invalidates the ca
         ->and($written[0]['policy']->title)->toBe('سياسة الخصوصية')
         ->and($writtenPublications)->toHaveCount(1)
         ->and($writtenPublications[0])->toHaveCount(2)
+        ->and($writtenGalleries['artwork'])->toHaveCount(1)
+        ->and($writtenGalleries['ai_portrait'])->toHaveCount(1)
         ->and($invalidations)->toBe(1);
 });
 
-it('accepts an explicit directory override and skips publications upsert when publications source is absent', function (): void {
+it('accepts an explicit directory override and skips optional collections when source files are absent', function (): void {
     $bundle = makeSampleProfileBundle();
     $readDirectories = [];
     $publicationWrites = 0;
@@ -190,6 +233,11 @@ it('accepts an explicit directory override and skips publications upsert when pu
         {
             return null;
         }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return null;
+        }
     };
 
     $writer = new class($publicationWrites) implements ArchiveContentWriter
@@ -202,6 +250,8 @@ it('accepts an explicit directory override and skips publications upsert when pu
         {
             $this->publicationWrites++;
         }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void {}
     };
 
     $invalidator = new class implements ArchiveCacheInvalidator
@@ -215,11 +265,13 @@ it('accepts an explicit directory override and skips publications upsert when pu
 
     expect($report->sourceDirectory)->toBe('/custom/content')
         ->and($report->publicationsSynced)->toBe(0)
+        ->and($report->artworksSynced)->toBe(0)
+        ->and($report->aiPortraitsSynced)->toBe(0)
         ->and($publicationWrites)->toBe(0)
         ->and($readDirectories)->toBe(['/custom/content']);
 });
 
-it('does not write or invalidate cache when reading profile or publications content fails', function (): void {
+it('does not write or invalidate cache when reading any content source fails', function (): void {
     $writes = 0;
     $invalidations = 0;
 
@@ -234,6 +286,11 @@ it('does not write or invalidate cache when reading profile or publications cont
         {
             throw new ContentSourceException('Invalid publications.yaml');
         }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return null;
+        }
     };
 
     $writer = new class($writes) implements ArchiveContentWriter
@@ -246,6 +303,11 @@ it('does not write or invalidate cache when reading profile or publications cont
         }
 
         public function upsertPublications(array $publications): void
+        {
+            $this->writes++;
+        }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
         {
             $this->writes++;
         }

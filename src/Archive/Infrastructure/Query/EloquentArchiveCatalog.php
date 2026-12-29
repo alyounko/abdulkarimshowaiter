@@ -7,10 +7,13 @@ namespace Src\Archive\Infrastructure\Query;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
+use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PublicationRecord;
 
@@ -93,6 +96,22 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
     }
 
     /**
+     * @return list<GalleryItemView>
+     */
+    public function artworks(): array
+    {
+        return $this->galleryItems(GalleryCollection::Artwork);
+    }
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function aiPortraits(): array
+    {
+        return $this->galleryItems(GalleryCollection::AiPortrait);
+    }
+
+    /**
      * @return list<PublicationView>
      */
     private function publicationsByType(PublicationType $type): array
@@ -126,6 +145,28 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             pdfSizeBytes: $record->pdf_size_bytes,
             legacyPdfPath: $record->legacy_pdf_path,
             sortOrder: $record->sort_order,
+        );
+    }
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    private function galleryItems(GalleryCollection $collection): array
+    {
+        return array_values(
+            GalleryItemRecord::query()
+                ->where('collection', $collection->value)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(static fn (GalleryItemRecord $record): GalleryItemView => new GalleryItemView(
+                    slug: $record->slug,
+                    label: $record->label,
+                    imagePath: $record->image_path,
+                    webpPath: $record->webp_path,
+                    sortOrder: $record->sort_order,
+                ))
+                ->all(),
         );
     }
 }

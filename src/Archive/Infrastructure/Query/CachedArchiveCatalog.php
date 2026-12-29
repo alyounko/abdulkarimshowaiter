@@ -7,6 +7,7 @@ namespace Src\Archive\Infrastructure\Query;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
+use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
@@ -82,6 +83,36 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached instanceof PublicationView ? $cached : null;
+    }
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function artworks(): array
+    {
+        /** @var list<GalleryItemView> $items */
+        $items = $this->cache->remember(
+            $this->versionedKey('gallery.artworks'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->artworks(),
+        );
+
+        return $items;
+    }
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function aiPortraits(): array
+    {
+        /** @var list<GalleryItemView> $items */
+        $items = $this->cache->remember(
+            $this->versionedKey('gallery.ai_portraits'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->aiPortraits(),
+        );
+
+        return $items;
     }
 
     public function invalidate(): void

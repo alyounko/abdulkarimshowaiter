@@ -11,5 +11,7 @@ final readonly class ContentSyncReport
         public bool $privacyPolicySynced,
         public string $sourceDirectory,
         public int $publicationsSynced = 0,
+        public int $artworksSynced = 0,
+        public int $aiPortraitsSynced = 0,
     ) {}
 }

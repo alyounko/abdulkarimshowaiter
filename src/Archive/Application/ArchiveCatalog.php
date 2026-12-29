@@ -21,4 +21,14 @@ interface ArchiveCatalog
     public function diwans(): array;
 
     public function publicationBySlug(string $slug): ?PublicationView;
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function artworks(): array;
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function aiPortraits(): array;
 }
