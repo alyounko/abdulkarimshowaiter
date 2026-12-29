@@ -1,0 +1,88 @@
+@extends('layouts.app')
+
+@section('title', 'تواصل معنا - د. عبد الكريم الشويطر')
+@section('meta_description', 'تواصل مع إدارة موقع الدكتور عبد الكريم الشويطر للإبلاغ عن الأخطاء أو إرسال الاستفسارات.')
+@section('canonical', url('/contact'))
+@section('og_title', 'تواصل معنا - د. عبد الكريم الشويطر')
+@section('og_description', 'تواصل مع إدارة موقع الدكتور عبد الكريم الشويطر للإبلاغ عن الأخطاء أو إرسال الاستفسارات.')
+@section('body_class', 'contact-page')
+
+@push('styles')
+    @vite(['resources/css/contact.css'])
+@endpush
+
+@push('scripts')
+    @vite(['resources/js/contact.js'])
+@endpush
+
+@section('content')
+    <section class="contact-hero py-5">
+        <div class="container text-center">
+            <h1 class="contact-title">للتواصل مع إدارة الموقع</h1>
+            <p class="contact-description">لإبلاغنا عن أي أخطاء أو استفسارات، يرجى استخدام النموذج أدناه.</p>
+            <p class="contact-phone"><strong>رقم الهاتف :</strong> 800-403-777 967+</p>
+        </div>
+    </section>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                @if (session('inquiry_sent'))
+                    <div class="contact-alert contact-alert-success" role="status">
+                        <div class="contact-alert-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="contact-alert-text">
+                            <strong>تم الإرسال بنجاح</strong>
+                            <span>شكراً لتواصلكم معنا. سنعود إليكم في أقرب وقت ممكن.</span>
+                        </div>
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="contact-alert contact-alert-error" role="alert">
+                        <div class="contact-alert-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                        <div class="contact-alert-text">
+                            <strong>يرجى تعبئة جميع الحقول بشكل صحيح</strong>
+                        </div>
+                    </div>
+                @endif
+
+                <div class="contact-card p-4 shadow-sm rounded-4">
+                    <form id="contact-form" method="post" action="{{ route('contact.submit') }}" novalidate>
+                        @csrf
+                        <x-honeypot />
+                        <div class="mb-4">
+                            <label for="contact-name" class="form-label">الاسم</label>
+                            <input id="contact-name" name="name" type="text"
+                                class="form-control form-control-lg @error('name') is-invalid @enderror"
+                                value="{{ old('name') }}" placeholder="أدخل اسمك">
+                            @error('name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="contact-email" class="form-label">البريد الإلكتروني</label>
+                            <input id="contact-email" name="email" type="email"
+                                class="form-control form-control-lg @error('email') is-invalid @enderror"
+                                value="{{ old('email') }}" placeholder="email@example.com">
+                            @error('email')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="contact-message" class="form-label">الرسالة</label>
+                            <textarea id="contact-message" name="message" rows="7"
+                                class="form-control form-control-lg @error('message') is-invalid @enderror"
+                                placeholder="اكتب رسالتك هنا">{{ old('message') }}</textarea>
+                            @error('message')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-dark btn-lg rounded-pill px-5">إرسال</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
