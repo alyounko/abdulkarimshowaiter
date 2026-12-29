@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Src\Archive\Application;
 
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
+
 interface ArchiveCatalog
 {
     public function authorProfile(): ?AuthorProfileView;
@@ -43,4 +45,16 @@ interface ArchiveCatalog
     public function poetryLetters(): array;
 
     public function poetryLetterBySlug(string $slug): ?PoetryLetterView;
+
+    /**
+     * @return list<EditorialEssaySummaryView>
+     */
+    public function editorialEssays(): array;
+
+    /**
+     * @return list<EditorialEssaySummaryView>
+     */
+    public function editorialEssaysForHub(EditorialEssayHub $hub): array;
+
+    public function editorialEssayBySlug(string $slug): ?EditorialEssayView;
 }

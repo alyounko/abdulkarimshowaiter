@@ -6,6 +6,7 @@ namespace Src\Archive\Infrastructure\Http\Controller;
 
 use Illuminate\Contracts\View\View;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
 final readonly class PoetryAnthologyController
 {
@@ -13,6 +14,7 @@ final readonly class PoetryAnthologyController
     {
         return view('pages.poems.index', [
             'letters' => $catalog->poetryLetters(),
+            'essays' => $catalog->editorialEssaysForHub(EditorialEssayHub::Poems),
         ]);
     }
 }

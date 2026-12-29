@@ -82,6 +82,9 @@ it('renders the Poetry Anthology hub at /poems with strictly 26 real Poetry Lett
         ->assertSee('<h1 class="poems-main-title brand-font display-4">مختارات من الشعر العربي</h1>', false)
         ->assertSee('مختارات من الشعر العربي كما انتقاها د. عبد الكريم الشويطر', false)
         ->assertSee('<link rel="canonical" href="http://localhost/poems">', false)
+        ->assertSee('class="contextual-essays"', false)
+        ->assertSee('href="/essays/muqaddimat-al-mukhtarat"', false)
+        ->assertSee('مقدمة المختارات', false)
         ->assertSee('href="/" class="btn btn-gold', false)
         ->assertDontSee('articles16', false)
         ->assertDontSee('الحرف الجديد', false)
@@ -131,7 +134,8 @@ it('excludes ?view= query parameter from canonical link on /poems and renders em
     $this->get('/poems?view=desktop')
         ->assertOk()
         ->assertSee('<link rel="canonical" href="http://localhost/poems">', false)
-        ->assertSee('لا توجد مختارات شعرية متاحة حالياً', false);
+        ->assertSee('لا توجد مختارات شعرية متاحة حالياً', false)
+        ->assertDontSee('class="contextual-essays"', false);
 });
 
 it('serves /poems from CachedArchiveCatalog without hitting the database until invalidated', function (): void {

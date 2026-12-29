@@ -36,6 +36,11 @@
             </div>
         @endif
 
+        @include('partials.contextual-essays', [
+            'essays' => $essays,
+            'heading' => 'مقدمة المختارات الشعرية',
+        ])
+
         <div class="text-center mt-5">
             <a href="/" class="btn btn-gold rounded-pill px-4">
                 <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i> العودة للرئيسية

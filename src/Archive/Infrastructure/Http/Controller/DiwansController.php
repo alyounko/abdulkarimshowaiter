@@ -6,6 +6,7 @@ namespace Src\Archive\Infrastructure\Http\Controller;
 
 use Illuminate\Contracts\View\View;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
 final readonly class DiwansController
 {
@@ -13,6 +14,7 @@ final readonly class DiwansController
     {
         return view('pages.diwans', [
             'diwans' => $catalog->diwans(),
+            'essays' => $catalog->editorialEssaysForHub(EditorialEssayHub::Diwans),
         ]);
     }
 }
