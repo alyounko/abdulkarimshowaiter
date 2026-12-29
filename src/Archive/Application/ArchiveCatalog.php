@@ -9,4 +9,14 @@ interface ArchiveCatalog
     public function authorProfile(): ?AuthorProfileView;
 
     public function privacyPolicy(): ?PrivacyPolicyView;
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function artworks(): array;
+
+    /**
+     * @return list<GalleryItemView>
+     */
+    public function aiPortraits(): array;
 }
