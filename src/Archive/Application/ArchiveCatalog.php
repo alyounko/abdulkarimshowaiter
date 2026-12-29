@@ -40,6 +40,22 @@ interface ArchiveCatalog
     public function interviews(): array;
 
     /**
+     * @return list<ArticleSummaryView>
+     */
+    public function articles(): array;
+
+    public function articleBySlug(string $slug): ?ArticleView;
+
+    public function writingsPage(int $page, int $perPage = 12): WritingsPageView;
+
+    /**
+     * @return list<PoetryLetterSummaryView>
+     */
+    public function poetryLetters(): array;
+
+    public function poetryLetterBySlug(string $slug): ?PoetryLetterView;
+
+    /**
      * @return list<EditorialEssaySummaryView>
      */
     public function editorialEssays(): array;

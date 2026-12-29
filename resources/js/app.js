@@ -1,7 +1,9 @@
 /**
  * Shared client-side utilities ported from legacy main.js, lazy-load.js,
- * and view-switcher.js for every public page.
+ * search.js, and view-switcher.js for every public page.
  */
+
+import { initGlobalSearch } from './search.js';
 
 function initScrollReveal() {
     const cards = document.querySelectorAll(
@@ -209,10 +211,26 @@ function initViewSwitcher() {
     });
 }
 
+function initBackButton() {
+    const backBtn = document.getElementById('back-btn');
+    if (!backBtn) {
+        return;
+    }
+
+    backBtn.addEventListener('click', (e) => {
+        if (window.history.length > 1 && document.referrer && document.referrer.startsWith(window.location.origin)) {
+            e.preventDefault();
+            window.history.back();
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initScrollReveal();
     initNavbarAutoClose();
     highlightActiveDropdownItem();
     initBgLazyLoad();
     initViewSwitcher();
+    initGlobalSearch();
+    initBackButton();
 });

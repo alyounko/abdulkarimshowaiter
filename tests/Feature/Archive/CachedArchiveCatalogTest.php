@@ -5,14 +5,20 @@ declare(strict_types=1);
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\ArticleSummaryView;
+use Src\Archive\Application\ArticleView;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
+use Src\Archive\Application\PoetryLetterSummaryView;
+use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\WritingCardView;
+use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
@@ -37,6 +43,16 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         public int $aiPortraitsCalls = 0;
 
         public int $interviewsCalls = 0;
+
+        public int $articlesCalls = 0;
+
+        public int $articleSlugCalls = 0;
+
+        public int $writingsPageCalls = 0;
+
+        public int $poetryLettersCalls = 0;
+
+        public int $poetryLetterSlugCalls = 0;
 
         public int $editorialEssaysCalls = 0;
 
@@ -64,6 +80,19 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
 
         /** @var list<InterviewView> */
         public array $interviews = [];
+
+        /** @var list<ArticleSummaryView> */
+        public array $articles = [];
+
+        public ?ArticleView $articleBySlug = null;
+
+        /** @var array<int, WritingsPageView> */
+        public array $writingsPages = [];
+
+        /** @var list<PoetryLetterSummaryView> */
+        public array $poetryLetters = [];
+
+        public ?PoetryLetterView $poetryLetterBySlug = null;
 
         /** @var list<EditorialEssaySummaryView> */
         public array $editorialEssays = [];
@@ -126,6 +155,50 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
             return $this->interviews;
         }
 
+        public function articles(): array
+        {
+            $this->articlesCalls++;
+
+            return $this->articles;
+        }
+
+        public function articleBySlug(string $slug): ?ArticleView
+        {
+            $this->articleSlugCalls++;
+
+            return $this->articleBySlug !== null && $this->articleBySlug->slug === $slug ? $this->articleBySlug : null;
+        }
+
+        public function writingsPage(int $page, int $perPage = 12): WritingsPageView
+        {
+            $this->writingsPageCalls++;
+            $normalizedPage = max(1, $page);
+
+            return $this->writingsPages[$normalizedPage] ?? new WritingsPageView(
+                items: [],
+                page: $normalizedPage,
+                perPage: max(1, $perPage),
+                total: 0,
+                hasMore: false,
+            );
+        }
+
+        public function poetryLetters(): array
+        {
+            $this->poetryLettersCalls++;
+
+            return $this->poetryLetters;
+        }
+
+        public function poetryLetterBySlug(string $slug): ?PoetryLetterView
+        {
+            $this->poetryLetterSlugCalls++;
+
+            return $this->poetryLetterBySlug !== null && $this->poetryLetterBySlug->slug === $slug
+                ? $this->poetryLetterBySlug
+                : null;
+        }
+
         public function editorialEssays(): array
         {
             $this->editorialEssaysCalls++;
@@ -185,6 +258,33 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
     expect($catalog->interviews())->toBe([])
         ->and($catalog->interviews())->toBe([])
         ->and($inner->interviewsCalls)->toBe(1);
+
+    expect($catalog->articles())->toBe([])
+        ->and($catalog->articles())->toBe([])
+        ->and($inner->articlesCalls)->toBe(1);
+
+    // Unknown article slug misses must NOT be cached to prevent cache flooding
+    expect($catalog->articleBySlug('non-existent-slug'))->toBeNull()
+        ->and($catalog->articleBySlug('non-existent-slug'))->toBeNull()
+        ->and($inner->articleSlugCalls)->toBe(2);
+
+    // Empty page 1 is cached, while out-of-range empty pages are not cached
+    expect($catalog->writingsPage(1)->items)->toBe([])
+        ->and($catalog->writingsPage(1)->items)->toBe([])
+        ->and($inner->writingsPageCalls)->toBe(1);
+
+    expect($catalog->writingsPage(99)->items)->toBe([])
+        ->and($catalog->writingsPage(99)->items)->toBe([])
+        ->and($inner->writingsPageCalls)->toBe(3);
+
+    expect($catalog->poetryLetters())->toBe([])
+        ->and($catalog->poetryLetters())->toBe([])
+        ->and($inner->poetryLettersCalls)->toBe(1);
+
+    // Unknown Poetry Letter slugs must NOT be cached to prevent cache pollution
+    expect($catalog->poetryLetterBySlug('alif'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('alif'))->toBeNull()
+        ->and($inner->poetryLetterSlugCalls)->toBe(2);
 
     expect($catalog->editorialEssays())->toBe([])
         ->and($catalog->editorialEssays())->toBe([])
@@ -273,6 +373,61 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ),
     ];
 
+    $inner->articles = [
+        new ArticleSummaryView(
+            slug: 'yahya-ahmed-al-shuaibi',
+            title: 'الفقيد يحيى أحمد الشعيبي',
+            excerpt: 'وُلد في قرية طبيع...',
+            sortOrder: 1,
+            publishedDate: '2025/02/13',
+            url: '/articles/yahya-ahmed-al-shuaibi',
+        ),
+    ];
+
+    $inner->articleBySlug = new ArticleView(
+        slug: 'yahya-ahmed-al-shuaibi',
+        title: 'الفقيد يحيى أحمد الشعيبي',
+        bodyHtml: '<p>نص المقال</p>',
+        excerpt: 'وُلد في قرية طبيع...',
+        authorSignature: 'د.عبد الكريم الشويطر',
+        publishedDate: '2025/02/13',
+        sortOrder: 1,
+    );
+
+    $inner->writingsPages[1] = new WritingsPageView(
+        items: [
+            new WritingCardView(
+                slug: 'dirasah-naqdiyah',
+                title: 'دراسة نقدية',
+                excerpt: 'مقتطف...',
+                publishedDate: '2025/08/22',
+                url: '/essays/dirasah-naqdiyah',
+                kind: 'editorial_essay',
+            ),
+        ],
+        page: 1,
+        perPage: 12,
+        total: 35,
+        hasMore: true,
+    );
+
+    $inner->poetryLetters = [
+        new PoetryLetterSummaryView(
+            slug: 'alif',
+            letterName: 'الألف',
+            title: 'حرف الألف',
+            sortOrder: 1,
+            url: '/poems/alif',
+        ),
+    ];
+
+    $inner->poetryLetterBySlug = new PoetryLetterView(
+        slug: 'alif',
+        letterName: 'الألف',
+        title: 'حرف الألف',
+        bodyHtml: '<pre class="poem-verse">أتاني أبيت اللعن ** ** وتلك التي</pre>',
+        sortOrder: 1,
+    );
     $inner->editorialEssays = [
         new EditorialEssaySummaryView(
             slug: 'taqdimat',
@@ -321,6 +476,26 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($catalog->interviews())->toHaveCount(1)
         ->and($catalog->interviews()[0]->youtubeId)->toBe('i3TO7dkGChQ')
         ->and($inner->interviewsCalls)->toBe(2)
+        ->and($catalog->articles())->toHaveCount(1)
+        ->and($catalog->articles()[0]->slug)->toBe('yahya-ahmed-al-shuaibi')
+        ->and($catalog->articles())->toHaveCount(1)
+        ->and($inner->articlesCalls)->toBe(2)
+        ->and($catalog->articleBySlug('yahya-ahmed-al-shuaibi')?->title)->toBe('الفقيد يحيى أحمد الشعيبي')
+        ->and($catalog->articleBySlug('yahya-ahmed-al-shuaibi')?->title)->toBe('الفقيد يحيى أحمد الشعيبي')
+        ->and($inner->articleSlugCalls)->toBe(3)
+        ->and($catalog->writingsPage(1)->total)->toBe(35)
+        ->and($catalog->writingsPage(1)->items)->toHaveCount(1)
+        ->and($inner->writingsPageCalls)->toBe(4)
+        ->and($catalog->poetryLetters())->toHaveCount(1)
+        ->and($catalog->poetryLetters()[0]->slug)->toBe('alif')
+        ->and($catalog->poetryLetters()[0]->url)->toBe('/poems/alif')
+        ->and($inner->poetryLettersCalls)->toBe(2)
+        ->and($catalog->poetryLetterBySlug('alif')?->title)->toBe('حرف الألف')
+        ->and($catalog->poetryLetterBySlug('alif')?->title)->toBe('حرف الألف')
+        ->and($inner->poetryLetterSlugCalls)->toBe(3)
+        ->and($catalog->poetryLetterBySlug('unknown-letter'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('unknown-letter'))->toBeNull()
+        ->and($inner->poetryLetterSlugCalls)->toBe(5)
         ->and($catalog->editorialEssays())->toHaveCount(1)
         ->and($catalog->editorialEssays()[0]->url)->toBe('/essays/taqdimat')
         ->and($catalog->editorialEssays())->toHaveCount(1)
