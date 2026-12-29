@@ -406,6 +406,9 @@ h1, h2, h3, h4, h5, h6, .brand-font {
 .standard-hero h1 {
     color: #fff;
 }
+.standard-hero .article-meta-date {
+    color: rgba(255, 255, 255, 0.8);
+}
 .standard-hero-date {
     display: inline-block;
     color: rgba(255, 255, 255, 0.85);

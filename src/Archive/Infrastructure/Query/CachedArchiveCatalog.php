@@ -6,6 +6,8 @@ namespace Src\Archive\Infrastructure\Query;
 
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\ArticleSummaryView;
+use Src\Archive\Application\ArticleView;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
@@ -14,6 +16,7 @@ use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
 final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, ArchiveCatalog
@@ -132,6 +135,58 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached;
+    }
+
+    /**
+     * @return list<ArticleSummaryView>
+     */
+    public function articles(): array
+    {
+        /** @var list<ArticleSummaryView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('articles.index'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->articles(),
+        );
+
+        return $cached;
+    }
+
+    public function articleBySlug(string $slug): ?ArticleView
+    {
+        $key = $this->versionedKey('articles.slug.'.hash('sha256', $slug));
+        $cached = $this->cache->get($key);
+
+        if ($cached instanceof ArticleView) {
+            return $cached;
+        }
+
+        // Do not cache unknown-slug misses to prevent unbounded cache key flooding.
+        $article = $this->inner->articleBySlug($slug);
+        if ($article !== null) {
+            $this->cache->put($key, $article, self::TTL_SECONDS);
+        }
+
+        return $article;
+    }
+
+    public function writingsPage(int $page, int $perPage = 12): WritingsPageView
+    {
+        $normalizedPage = max(1, $page);
+        $normalizedPerPage = max(1, $perPage);
+        $key = $this->versionedKey(sprintf('writings.p%d.n%d', $normalizedPage, $normalizedPerPage));
+
+        $cached = $this->cache->get($key);
+        if ($cached instanceof WritingsPageView) {
+            return $cached;
+        }
+
+        $result = $this->inner->writingsPage($normalizedPage, $normalizedPerPage);
+        if ($result->items !== [] || $normalizedPage === 1) {
+            $this->cache->put($key, $result, self::TTL_SECONDS);
+        }
+
+        return $result;
     }
 
     /**
