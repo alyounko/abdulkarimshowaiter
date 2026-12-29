@@ -1,8 +1,12 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', 'تواصل معنا - د. عبد الكريم الشويطر')
 @section('meta_description', 'تواصل مع إدارة موقع الدكتور عبد الكريم الشويطر للإبلاغ عن الأخطاء أو إرسال الاستفسارات.')
-@section('canonical', url('/contact'))
+@section('canonical', $canonicalBase.'/contact')
 @section('og_title', 'تواصل معنا - د. عبد الكريم الشويطر')
 @section('og_description', 'تواصل مع إدارة موقع الدكتور عبد الكريم الشويطر للإبلاغ عن الأخطاء أو إرسال الاستفسارات.')
 @section('body_class', 'contact-page')

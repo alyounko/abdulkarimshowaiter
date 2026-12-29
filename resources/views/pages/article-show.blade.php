@@ -1,11 +1,19 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', $article->title.' - د.عبد الكريم الشويطر')
 @section('meta_description', $article->excerpt)
-@section('canonical', url('/articles/'.$article->slug))
+@section('canonical', $canonicalBase.'/articles/'.$article->slug)
 @section('og_title', $article->title.' - د. عبد الكريم الشويطر')
 @section('og_description', $article->excerpt)
 @section('og_type', 'article')
+
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
 
 @section('content')
 <div class="standard-hero text-center py-4">

@@ -1,0 +1,286 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\DB;
+use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\Port\ArchiveCacheInvalidator;
+
+it('serves a valid cached UTF-8 XML sitemap with all 81 canonical URLs and zero excluded paths', function (): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+
+    $response = $this->get('/sitemap.xml');
+
+    $response
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+    $xmlBody = (string) $response->getContent();
+
+    expect($xmlBody)
+        ->toContain('<?xml version="1.0" encoding="UTF-8"?>')
+        ->not->toContain('/api/')
+        ->not->toContain('/download')
+        ->not->toContain('?view=');
+
+    $xml = new SimpleXMLElement($xmlBody);
+    $locs = [];
+    foreach ($xml->url as $urlNode) {
+        $locs[] = (string) $urlNode->loc;
+    }
+
+    $catalog = app(ArchiveCatalog::class);
+    $expectedHubs = [
+        'http://localhost/',
+        'http://localhost/about',
+        'http://localhost/literature',
+        'http://localhost/books',
+        'http://localhost/diwans',
+        'http://localhost/articles',
+        'http://localhost/poems',
+        'http://localhost/artworks',
+        'http://localhost/ai-portraits',
+        'http://localhost/interviews',
+        'http://localhost/contact',
+        'http://localhost/privacy',
+    ];
+
+    $expectedReaders = array_map(
+        static fn ($pub): string => 'http://localhost'.$pub->readerPath(),
+        array_merge($catalog->books(), $catalog->diwans()),
+    );
+    $expectedArticles = array_map(
+        static fn ($article): string => 'http://localhost'.$article->url,
+        $catalog->articles(),
+    );
+    $expectedEssays = array_map(
+        static fn ($essay): string => 'http://localhost'.$essay->url,
+        $catalog->editorialEssays(),
+    );
+    $expectedPoems = array_map(
+        static fn ($letter): string => 'http://localhost'.$letter->url,
+        $catalog->poetryLetters(),
+    );
+
+    expect($expectedReaders)->toHaveCount(8)
+        ->and($expectedArticles)->toHaveCount(30)
+        ->and($expectedEssays)->toHaveCount(5)
+        ->and($expectedPoems)->toHaveCount(26);
+
+    $expectedAll = array_merge(
+        $expectedHubs,
+        $expectedReaders,
+        $expectedArticles,
+        $expectedEssays,
+        $expectedPoems,
+    );
+
+    expect($locs)->toHaveCount(81);
+
+    foreach ($expectedAll as $expectedUrl) {
+        expect($locs)->toContain($expectedUrl);
+    }
+
+    // Warm cache runs zero SQL queries until ArchiveCacheInvalidator::invalidate()
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    try {
+        $this->get('/sitemap.xml')->assertOk();
+        expect(DB::getQueryLog())->toBe([]);
+    } finally {
+        DB::disableQueryLog();
+    }
+
+    DB::table('archive_articles')->where('slug', 'demagoguery')->delete();
+    expect($this->get('/sitemap.xml')->getContent())->toContain('http://localhost/articles/demagoguery');
+
+    app(ArchiveCacheInvalidator::class)->invalidate();
+    $refreshedXml = (string) $this->get('/sitemap.xml')->getContent();
+    expect($refreshedXml)->not->toContain('http://localhost/articles/demagoguery');
+});
+
+it('serves dynamic robots.txt with Allow, Disallow /api/, and canonical Sitemap directive', function (): void {
+    config()->set('app.url', 'https://abdulkarimshowaiter.me/');
+
+    $response = $this->get('/robots.txt');
+
+    $response
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+
+    $body = (string) $response->getContent();
+
+    expect($body)
+        ->toContain('User-agent: *')
+        ->toContain('Allow: /')
+        ->toContain('Disallow: /api/')
+        ->toContain('Sitemap: https://abdulkarimshowaiter.me/sitemap.xml');
+});
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function extractJsonLdPayloads(string $html): array
+{
+    preg_match_all('/<script\s+type="application\/ld\+json">(.*?)<\/script>/s', $html, $matches);
+    $payloads = [];
+
+    foreach ($matches[1] as $rawJson) {
+        $decoded = json_decode($rawJson, true, 512, JSON_THROW_ON_ERROR);
+        expect($decoded)->toBeArray();
+        /** @var array<string, mixed> $decoded */
+        $payloads[] = $decoded;
+    }
+
+    return $payloads;
+}
+
+it('emits clean canonical, OpenGraph, and Twitter Card metadata across all 16 public HTML views and strips query strings', function (
+    string $path,
+    string $expectedCanonicalSuffix,
+    string $expectedOgType,
+    string $expectedImagePath,
+): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+
+    foreach (['?view=mobile', '?view=desktop&utm_source=crawler'] as $query) {
+        $response = $this->get($path.$query);
+        $response->assertOk();
+
+        $html = (string) $response->getContent();
+        $expectedCanonical = 'http://localhost'.$expectedCanonicalSuffix;
+        $expectedImage = 'http://localhost'.$expectedImagePath;
+
+        expect($html)
+            ->toContain('<link rel="canonical" href="'.$expectedCanonical.'">')
+            ->toMatch('/<title>[^<]+<\/title>/')
+            ->toMatch('/<meta name="description" content="[^"]+">/')
+            ->toMatch('/<meta property="og:title" content="[^"]+">/')
+            ->toMatch('/<meta property="og:description" content="[^"]+">/')
+            ->toContain('<meta property="og:url" content="'.$expectedCanonical.'">')
+            ->toContain('<meta property="og:type" content="'.$expectedOgType.'">')
+            ->toContain('<meta property="og:image" content="'.$expectedImage.'">')
+            ->toContain('<meta property="og:locale" content="ar_AR">')
+            ->toContain('<meta property="og:site_name" content="د. عبد الكريم الشويطر">')
+            ->toContain('<meta name="twitter:card" content="summary_large_image">')
+            ->toMatch('/<meta name="twitter:title" content="[^"]+">/')
+            ->toMatch('/<meta name="twitter:description" content="[^"]+">/')
+            ->toContain('<meta name="twitter:image" content="'.$expectedImage.'">')
+            ->not->toContain($expectedCanonical.'?view=')
+            ->not->toContain('utm_source');
+    }
+})->with([
+    'home' => ['/', '', 'website', '/media/archive/author-portrait.png'],
+    'about' => ['/about', '/about', 'website', '/media/archive/author-portrait.png'],
+    'literature' => ['/literature', '/literature', 'website', '/media/theme/logo.png'],
+    'books' => ['/books', '/books', 'website', '/media/theme/logo.png'],
+    'diwans' => ['/diwans', '/diwans', 'website', '/media/theme/logo.png'],
+    'publication-reader' => ['/publications/mahrajan-al-huruf/read', '/publications/mahrajan-al-huruf/read', 'book', '/media/publications/mahrajan-al-huruf-cover.png'],
+    'articles' => ['/articles', '/articles', 'website', '/media/theme/logo.png'],
+    'article-show' => ['/articles/demagoguery', '/articles/demagoguery', 'article', '/media/theme/logo.png'],
+    'essay' => ['/essays/taqdimat', '/essays/taqdimat', 'article', '/media/theme/logo.png'],
+    'poems-index' => ['/poems', '/poems', 'website', '/media/theme/logo.png'],
+    'poems-show' => ['/poems/alif', '/poems/alif', 'website', '/media/theme/logo.png'],
+    'artworks' => ['/artworks', '/artworks', 'website', '/media/artworks/artwork-01.png'],
+    'ai-portraits' => ['/ai-portraits', '/ai-portraits', 'website', '/media/ai-portraits/portrait-01.png'],
+    'interviews' => ['/interviews', '/interviews', 'website', '/media/theme/logo.png'],
+    'contact' => ['/contact', '/contact', 'website', '/media/theme/logo.png'],
+    'privacy' => ['/privacy', '/privacy', 'website', '/media/theme/logo.png'],
+]);
+
+it('builds canonical and OpenGraph URLs from configured APP_URL regardless of incoming request host', function (): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+
+    config()->set('app.url', 'https://abdulkarimshowaiter.me/');
+
+    $response = $this->get('/publications/mahrajan-al-huruf/read?view=desktop');
+    $response->assertOk();
+
+    $html = (string) $response->getContent();
+    expect($html)
+        ->toContain('<link rel="canonical" href="https://abdulkarimshowaiter.me/publications/mahrajan-al-huruf/read">')
+        ->toContain('<meta property="og:url" content="https://abdulkarimshowaiter.me/publications/mahrajan-al-huruf/read">')
+        ->toContain('<meta property="og:image" content="https://abdulkarimshowaiter.me/media/publications/mahrajan-al-huruf-cover.png">');
+});
+
+it('renders valid parseable Arabic JSON-LD structured data on all 11 schema-bearing pages', function (): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+
+    $homePayloads = extractJsonLdPayloads((string) $this->get('/')->assertOk()->getContent());
+    expect($homePayloads)->toHaveCount(2)
+        ->and($homePayloads[0]['@type'])->toBe('Person')
+        ->and($homePayloads[1]['@type'])->toBe('WebSite')
+        ->and($homePayloads[1]['potentialAction']['@type'])->toBe('SearchAction')
+        ->and($homePayloads[1]['potentialAction']['target']['urlTemplate'])->toBe('http://localhost/api/search?q={search_term_string}');
+
+    $aboutPayloads = extractJsonLdPayloads((string) $this->get('/about')->assertOk()->getContent());
+    expect($aboutPayloads)->toHaveCount(1)
+        ->and($aboutPayloads[0]['@type'])->toBe('Person');
+
+    $booksPayloads = extractJsonLdPayloads((string) $this->get('/books')->assertOk()->getContent());
+    expect($booksPayloads)->toHaveCount(2)
+        ->and($booksPayloads[0]['@type'])->toBe('ItemList')
+        ->and($booksPayloads[0]['numberOfItems'])->toBe(3)
+        ->and($booksPayloads[0]['itemListElement'][0]['item']['@type'])->toBe('Book')
+        ->and($booksPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $diwansPayloads = extractJsonLdPayloads((string) $this->get('/diwans')->assertOk()->getContent());
+    expect($diwansPayloads)->toHaveCount(2)
+        ->and($diwansPayloads[0]['@type'])->toBe('ItemList')
+        ->and($diwansPayloads[0]['numberOfItems'])->toBe(5)
+        ->and($diwansPayloads[0]['itemListElement'][0]['item']['@type'])->toBe('Book')
+        ->and($diwansPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $bookReaderPayloads = extractJsonLdPayloads((string) $this->get('/publications/mahrajan-al-huruf/read')->assertOk()->getContent());
+    expect($bookReaderPayloads)->toHaveCount(2)
+        ->and($bookReaderPayloads[0]['@type'])->toBe('Book')
+        ->and($bookReaderPayloads[0]['inLanguage'])->toBe('ar')
+        ->and($bookReaderPayloads[0]['image'])->toBe('http://localhost/media/publications/mahrajan-al-huruf-cover.png')
+        ->and($bookReaderPayloads[1]['@type'])->toBe('BreadcrumbList')
+        ->and($bookReaderPayloads[1]['itemListElement'][2]['item'])->toBe('http://localhost/books');
+
+    $diwanReaderPayloads = extractJsonLdPayloads((string) $this->get('/publications/hilal-al-ghurbah/read')->assertOk()->getContent());
+    expect($diwanReaderPayloads)->toHaveCount(2)
+        ->and($diwanReaderPayloads[0]['@type'])->toBe('Book')
+        ->and($diwanReaderPayloads[1]['@type'])->toBe('BreadcrumbList')
+        ->and($diwanReaderPayloads[1]['itemListElement'][2]['item'])->toBe('http://localhost/diwans');
+
+    $articlePayloads = extractJsonLdPayloads((string) $this->get('/articles/demagoguery')->assertOk()->getContent());
+    expect($articlePayloads)->toHaveCount(2)
+        ->and($articlePayloads[0]['@type'])->toBe('Article')
+        ->and($articlePayloads[0]['inLanguage'])->toBe('ar')
+        ->and($articlePayloads[0]['datePublished'])->toBeString()
+        ->and($articlePayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $essayPayloads = extractJsonLdPayloads((string) $this->get('/essays/taqdimat')->assertOk()->getContent());
+    expect($essayPayloads)->toHaveCount(2)
+        ->and($essayPayloads[0]['@type'])->toBe('Article')
+        ->and($essayPayloads[0]['inLanguage'])->toBe('ar')
+        ->and($essayPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $poemPayloads = extractJsonLdPayloads((string) $this->get('/poems/alif')->assertOk()->getContent());
+    expect($poemPayloads)->toHaveCount(2)
+        ->and($poemPayloads[0]['@type'])->toBe('CollectionPage')
+        ->and($poemPayloads[0]['inLanguage'])->toBe('ar')
+        ->and($poemPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $artworksPayloads = extractJsonLdPayloads((string) $this->get('/artworks')->assertOk()->getContent());
+    expect($artworksPayloads)->toHaveCount(2)
+        ->and($artworksPayloads[0]['@type'])->toBe('ImageGallery')
+        ->and($artworksPayloads[0]['numberOfItems'])->toBe(77)
+        ->and($artworksPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $portraitsPayloads = extractJsonLdPayloads((string) $this->get('/ai-portraits')->assertOk()->getContent());
+    expect($portraitsPayloads)->toHaveCount(2)
+        ->and($portraitsPayloads[0]['@type'])->toBe('ImageGallery')
+        ->and($portraitsPayloads[0]['numberOfItems'])->toBe(21)
+        ->and($portraitsPayloads[1]['@type'])->toBe('BreadcrumbList');
+
+    $interviewsPayloads = extractJsonLdPayloads((string) $this->get('/interviews')->assertOk()->getContent());
+    expect($interviewsPayloads)->toHaveCount(2)
+        ->and($interviewsPayloads[0]['@type'])->toBe('ItemList')
+        ->and($interviewsPayloads[0]['itemListElement'][0]['item']['@type'])->toBe('VideoObject')
+        ->and($interviewsPayloads[0]['itemListElement'][0]['item']['embedUrl'])->toStartWith('https://www.youtube.com/embed/')
+        ->and($interviewsPayloads[1]['@type'])->toBe('BreadcrumbList');
+});

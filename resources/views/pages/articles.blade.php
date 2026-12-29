@@ -1,8 +1,12 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', 'المقالات - د.عبد الكريم الشويطر')
 @section('meta_description', 'مجموعة من المقالات الفكرية والأدبية والوطنية بقلم الدكتور عبد الكريم الشويطر.')
-@section('canonical', url('/articles'))
+@section('canonical', $canonicalBase.'/articles')
 @section('og_title', 'المقالات - د. عبد الكريم الشويطر')
 @section('og_description', 'مجموعة من المقالات الفكرية والأدبية والوطنية بقلم الدكتور عبد الكريم الشويطر.')
 

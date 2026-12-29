@@ -2,6 +2,8 @@
 @php
     $resolvedViewMode = $viewMode ?? null;
     $resolvedViewport = $viewportMeta ?? 'width=device-width, initial-scale=1.0';
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+    $defaultOgImage = $canonicalBase.'/media/theme/logo.png';
 @endphp
 <html lang="ar" dir="rtl"@if ($resolvedViewMode === 'mobile') class="view-mobile"@elseif ($resolvedViewMode === 'desktop') class="view-desktop"@endif>
 <head>
@@ -15,15 +17,15 @@
     @endif
     <meta property="og:title" content="@yield('og_title', 'د. عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي')">
     <meta property="og:description" content="@yield('og_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')">
-    <meta property="og:image" content="@yield('og_image', url('/media/theme/logo.png'))">
-    <meta property="og:url" content="@yield('canonical', url()->current())">
+    <meta property="og:image" content="@yield('og_image', $defaultOgImage)">
+    <meta property="og:url" content="@yield('canonical', $canonicalBase)">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:locale" content="ar_AR">
     <meta property="og:site_name" content="د. عبد الكريم الشويطر">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="@yield('og_title', 'د. عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي')">
     <meta name="twitter:description" content="@yield('og_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')">
-    <meta name="twitter:image" content="@yield('og_image', url('/media/theme/logo.png'))">
+    <meta name="twitter:image" content="@yield('og_image', $defaultOgImage)">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap">
@@ -31,6 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    @stack('structured_data')
 </head>
 <body class="@yield('body_class')">
     @yield('before_navbar')
