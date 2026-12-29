@@ -87,7 +87,7 @@ jobs:
 
       - name: Clear Laravel caches (enforce zero baked config or compiled views)
         run: |
-          php artisan optimize:clear
+          CACHE_STORE=array php artisan optimize:clear
           rm -f bootstrap/cache/config.php
           find storage/framework/views -type f -name '*.php' -delete
 

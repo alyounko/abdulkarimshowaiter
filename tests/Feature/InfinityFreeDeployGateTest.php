@@ -357,7 +357,7 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             ->toContain('--no-dev')
             ->toContain('--optimize-autoloader')
             ->toContain('900000')
-            ->toContain('php artisan optimize:clear')
+            ->toContain('CACHE_STORE=array php artisan optimize:clear')
             ->toContain('bootstrap/cache/config.php')
             ->toContain('storage/framework/views')
             ->toContain('php scripts/verify-infinityfree-bundle.php');
@@ -391,7 +391,7 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             ->toContain('${{ secrets.INFINITYFREE_FTP_USERNAME }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_PASSWORD }}')
             ->toContain('${{ secrets.INFINITYFREE_SERVER_DIR }}')
-            ->toContain('php artisan optimize:clear')
+            ->toContain('CACHE_STORE=array php artisan optimize:clear')
             ->toContain('php scripts/verify-infinityfree-bundle.php');
 
         foreach ([
