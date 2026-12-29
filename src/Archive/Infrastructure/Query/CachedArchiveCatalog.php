@@ -9,6 +9,8 @@ use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
+use Src\Archive\Application\PoetryLetterSummaryView;
+use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
@@ -129,6 +131,38 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached;
+    }
+
+    /**
+     * @return list<PoetryLetterSummaryView>
+     */
+    public function poetryLetters(): array
+    {
+        /** @var list<PoetryLetterSummaryView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('poetry_letters'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->poetryLetters(),
+        );
+
+        return $cached;
+    }
+
+    public function poetryLetterBySlug(string $slug): ?PoetryLetterView
+    {
+        $key = $this->versionedKey('poetry_letters.slug.'.hash('sha256', $slug));
+        $cached = $this->cache->get($key);
+
+        if ($cached instanceof PoetryLetterView) {
+            return $cached;
+        }
+
+        $letter = $this->inner->poetryLetterBySlug($slug);
+        if ($letter !== null) {
+            $this->cache->put($key, $letter, self::TTL_SECONDS);
+        }
+
+        return $letter;
     }
 
     public function invalidate(): void

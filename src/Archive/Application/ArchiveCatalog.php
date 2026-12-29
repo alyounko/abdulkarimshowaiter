@@ -36,4 +36,11 @@ interface ArchiveCatalog
      * @return list<InterviewView>
      */
     public function interviews(): array;
+
+    /**
+     * @return list<PoetryLetterSummaryView>
+     */
+    public function poetryLetters(): array;
+
+    public function poetryLetterBySlug(string $slug): ?PoetryLetterView;
 }

@@ -9,6 +9,8 @@ use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
+use Src\Archive\Application\PoetryLetterSummaryView;
+use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
 use Src\Archive\Domain\Publication\PublicationType;
@@ -35,6 +37,10 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
         public int $interviewsCalls = 0;
 
+        public int $poetryLettersCalls = 0;
+
+        public int $poetryLetterSlugCalls = 0;
+
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
@@ -55,6 +61,11 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
         /** @var list<InterviewView> */
         public array $interviews = [];
+
+        /** @var list<PoetryLetterSummaryView> */
+        public array $poetryLetters = [];
+
+        public ?PoetryLetterView $poetryLetterBySlug = null;
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -111,6 +122,22 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
             return $this->interviews;
         }
+
+        public function poetryLetters(): array
+        {
+            $this->poetryLettersCalls++;
+
+            return $this->poetryLetters;
+        }
+
+        public function poetryLetterBySlug(string $slug): ?PoetryLetterView
+        {
+            $this->poetryLetterSlugCalls++;
+
+            return $this->poetryLetterBySlug !== null && $this->poetryLetterBySlug->slug === $slug
+                ? $this->poetryLetterBySlug
+                : null;
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
@@ -147,6 +174,15 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
     expect($catalog->interviews())->toBe([])
         ->and($catalog->interviews())->toBe([])
         ->and($inner->interviewsCalls)->toBe(1);
+
+    expect($catalog->poetryLetters())->toBe([])
+        ->and($catalog->poetryLetters())->toBe([])
+        ->and($inner->poetryLettersCalls)->toBe(1);
+
+    // Unknown Poetry Letter slugs must NOT be cached to prevent cache pollution
+    expect($catalog->poetryLetterBySlug('alif'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('alif'))->toBeNull()
+        ->and($inner->poetryLetterSlugCalls)->toBe(2);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -223,6 +259,24 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         ),
     ];
 
+    $inner->poetryLetters = [
+        new PoetryLetterSummaryView(
+            slug: 'alif',
+            letterName: 'الألف',
+            title: 'حرف الألف',
+            sortOrder: 1,
+            url: '/poems/alif',
+        ),
+    ];
+
+    $inner->poetryLetterBySlug = new PoetryLetterView(
+        slug: 'alif',
+        letterName: 'الألف',
+        title: 'حرف الألف',
+        bodyHtml: '<pre class="poem-verse">أتاني أبيت اللعن ** ** وتلك التي</pre>',
+        sortOrder: 1,
+    );
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -250,7 +304,17 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         ->and($inner->aiPortraitsCalls)->toBe(2)
         ->and($catalog->interviews())->toHaveCount(1)
         ->and($catalog->interviews()[0]->youtubeId)->toBe('i3TO7dkGChQ')
-        ->and($inner->interviewsCalls)->toBe(2);
+        ->and($inner->interviewsCalls)->toBe(2)
+        ->and($catalog->poetryLetters())->toHaveCount(1)
+        ->and($catalog->poetryLetters()[0]->slug)->toBe('alif')
+        ->and($catalog->poetryLetters()[0]->url)->toBe('/poems/alif')
+        ->and($inner->poetryLettersCalls)->toBe(2)
+        ->and($catalog->poetryLetterBySlug('alif')?->title)->toBe('حرف الألف')
+        ->and($catalog->poetryLetterBySlug('alif')?->title)->toBe('حرف الألف')
+        ->and($inner->poetryLetterSlugCalls)->toBe(3)
+        ->and($catalog->poetryLetterBySlug('unknown-letter'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('unknown-letter'))->toBeNull()
+        ->and($inner->poetryLetterSlugCalls)->toBe(5);
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);

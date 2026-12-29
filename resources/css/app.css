@@ -418,12 +418,20 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     direction: ltr;
     unicode-bidi: embed;
 }
-.wp-block-verse {
+.wp-block-verse,
+.poem-verse {
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;
     overflow-x: hidden;
     max-width: 100%;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1.05rem;
+    line-height: 2.1;
+    color: #000;
+    direction: rtl;
+    text-align: right;
+    margin-bottom: 1.25rem;
 }
 .article-content pre {
     white-space: pre-wrap;
@@ -543,7 +551,9 @@ h1, h2, h3, h4, h5, h6, .brand-font {
 }
 
 /* Chapter letter marker (غ، ق، etc.) — poem letter pages, first paragraph only */
-.content-body[data-slug^="poems"] > p.has-text-align-center.has-x-large-font-size:first-of-type {
+.content-body[data-slug^="poems"] > p.has-text-align-center.has-x-large-font-size:first-of-type,
+.content-body[data-page-type="poetry-letter"] > p.text-center:first-of-type,
+.content-body[data-page-type="poetry-letter"] > p.text-center:first-of-type strong {
     font-size: 1.8rem !important;
     font-weight: 700 !important;
     font-family: 'Amiri', serif !important;
