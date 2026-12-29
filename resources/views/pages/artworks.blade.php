@@ -24,5 +24,7 @@
         'iconClass' => 'fas fa-palette',
         'unitLabel' => 'لوحة',
         'items' => $items,
+        'essays' => $essays,
+        'essaysHeading' => 'قراءات ومقدمات حول التجربة الفنية',
     ])
 @endsection

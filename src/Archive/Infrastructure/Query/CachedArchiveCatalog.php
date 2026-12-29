@@ -7,11 +7,14 @@ namespace Src\Archive\Infrastructure\Query;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
+use Src\Archive\Application\EditorialEssaySummaryView;
+use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
 final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, ArchiveCatalog
 {
@@ -129,6 +132,47 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached;
+    }
+
+    /**
+     * @return list<EditorialEssaySummaryView>
+     */
+    public function editorialEssays(): array
+    {
+        /** @var list<EditorialEssaySummaryView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('editorial_essays.all'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->editorialEssays(),
+        );
+
+        return $cached;
+    }
+
+    /**
+     * @return list<EditorialEssaySummaryView>
+     */
+    public function editorialEssaysForHub(EditorialEssayHub $hub): array
+    {
+        /** @var list<EditorialEssaySummaryView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('editorial_essays.hub.'.$hub->value),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->editorialEssaysForHub($hub),
+        );
+
+        return $cached;
+    }
+
+    public function editorialEssayBySlug(string $slug): ?EditorialEssayView
+    {
+        $cached = $this->cache->remember(
+            $this->versionedKey('editorial_essays.slug.'.hash('sha256', $slug)),
+            self::TTL_SECONDS,
+            fn (): EditorialEssayView|string => $this->inner->editorialEssayBySlug($slug) ?? self::NOT_FOUND_SENTINEL,
+        );
+
+        return $cached instanceof EditorialEssayView ? $cached : null;
     }
 
     public function invalidate(): void

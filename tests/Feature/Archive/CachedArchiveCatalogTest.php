@@ -7,14 +7,17 @@ use Illuminate\Cache\Repository;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
+use Src\Archive\Application\EditorialEssaySummaryView;
+use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
 
-it('caches hits, misses, publications, gallery collections, and interviews and invalidates all entries via one monotonic version key', function (): void {
+it('caches hits, misses, publications, gallery collections, interviews, and editorial essays and invalidates all entries via one monotonic version key', function (): void {
     $cache = new Repository(new ArrayStore);
 
     $inner = new class implements ArchiveCatalog
@@ -34,6 +37,12 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         public int $aiPortraitsCalls = 0;
 
         public int $interviewsCalls = 0;
+
+        public int $editorialEssaysCalls = 0;
+
+        public int $editorialEssaysForHubCalls = 0;
+
+        public int $editorialEssaySlugCalls = 0;
 
         public ?AuthorProfileView $author = null;
 
@@ -55,6 +64,11 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
         /** @var list<InterviewView> */
         public array $interviews = [];
+
+        /** @var list<EditorialEssaySummaryView> */
+        public array $editorialEssays = [];
+
+        public ?EditorialEssayView $essayBySlug = null;
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -111,6 +125,30 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
 
             return $this->interviews;
         }
+
+        public function editorialEssays(): array
+        {
+            $this->editorialEssaysCalls++;
+
+            return $this->editorialEssays;
+        }
+
+        public function editorialEssaysForHub(EditorialEssayHub $hub): array
+        {
+            $this->editorialEssaysForHubCalls++;
+
+            return array_values(array_filter(
+                $this->editorialEssays,
+                static fn (EditorialEssaySummaryView $essay): bool => $essay->contextualHub === $hub,
+            ));
+        }
+
+        public function editorialEssayBySlug(string $slug): ?EditorialEssayView
+        {
+            $this->editorialEssaySlugCalls++;
+
+            return $this->essayBySlug !== null && $this->essayBySlug->slug === $slug ? $this->essayBySlug : null;
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
@@ -147,6 +185,18 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
     expect($catalog->interviews())->toBe([])
         ->and($catalog->interviews())->toBe([])
         ->and($inner->interviewsCalls)->toBe(1);
+
+    expect($catalog->editorialEssays())->toBe([])
+        ->and($catalog->editorialEssays())->toBe([])
+        ->and($inner->editorialEssaysCalls)->toBe(1);
+
+    expect($catalog->editorialEssaysForHub(EditorialEssayHub::Diwans))->toBe([])
+        ->and($catalog->editorialEssaysForHub(EditorialEssayHub::Diwans))->toBe([])
+        ->and($inner->editorialEssaysForHubCalls)->toBe(1);
+
+    expect($catalog->editorialEssayBySlug('taqdimat'))->toBeNull()
+        ->and($catalog->editorialEssayBySlug('taqdimat'))->toBeNull()
+        ->and($inner->editorialEssaySlugCalls)->toBe(1);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -223,6 +273,26 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         ),
     ];
 
+    $inner->editorialEssays = [
+        new EditorialEssaySummaryView(
+            slug: 'taqdimat',
+            title: 'تقديمات',
+            excerpt: 'تقديم وقراءة نقدية لديواني هلال الغربة ورحيل في أبعاد الأبجدية.',
+            contextualHub: EditorialEssayHub::Diwans,
+            publishedDate: '2025/02/22',
+            url: '/essays/taqdimat',
+        ),
+    ];
+
+    $inner->essayBySlug = new EditorialEssayView(
+        slug: 'taqdimat',
+        title: 'تقديمات',
+        bodyHtml: '<p>قراءة نقدية</p>',
+        excerpt: 'تقديم وقراءة نقدية لديواني هلال الغربة ورحيل في أبعاد الأبجدية.',
+        contextualHub: EditorialEssayHub::Diwans,
+        publishedDate: '2025/02/22',
+    );
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -250,7 +320,17 @@ it('caches hits, misses, publications, gallery collections, and interviews and i
         ->and($inner->aiPortraitsCalls)->toBe(2)
         ->and($catalog->interviews())->toHaveCount(1)
         ->and($catalog->interviews()[0]->youtubeId)->toBe('i3TO7dkGChQ')
-        ->and($inner->interviewsCalls)->toBe(2);
+        ->and($inner->interviewsCalls)->toBe(2)
+        ->and($catalog->editorialEssays())->toHaveCount(1)
+        ->and($catalog->editorialEssays()[0]->url)->toBe('/essays/taqdimat')
+        ->and($catalog->editorialEssays())->toHaveCount(1)
+        ->and($inner->editorialEssaysCalls)->toBe(2)
+        ->and($catalog->editorialEssaysForHub(EditorialEssayHub::Diwans))->toHaveCount(1)
+        ->and($catalog->editorialEssaysForHub(EditorialEssayHub::Diwans))->toHaveCount(1)
+        ->and($inner->editorialEssaysForHubCalls)->toBe(2)
+        ->and($catalog->editorialEssayBySlug('taqdimat')?->title)->toBe('تقديمات')
+        ->and($catalog->editorialEssayBySlug('taqdimat')?->title)->toBe('تقديمات')
+        ->and($inner->editorialEssaySlugCalls)->toBe(2);
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);
