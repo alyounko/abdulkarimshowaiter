@@ -8,6 +8,8 @@ use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
 interface ArchiveCatalog
 {
+    public function homePage(): HomePageView;
+
     public function authorProfile(): ?AuthorProfileView;
 
     public function privacyPolicy(): ?PrivacyPolicyView;

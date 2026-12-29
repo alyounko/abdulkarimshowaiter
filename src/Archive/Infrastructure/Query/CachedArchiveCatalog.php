@@ -12,6 +12,7 @@ use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
+use Src\Archive\Application\HomePageView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PoetryLetterSummaryView;
 use Src\Archive\Application\PoetryLetterView;
@@ -36,6 +37,18 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         private ArchiveCatalog $inner,
         private CacheRepository $cache,
     ) {}
+
+    public function homePage(): HomePageView
+    {
+        /** @var HomePageView $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('home_page'),
+            self::TTL_SECONDS,
+            fn (): HomePageView => $this->inner->homePage(),
+        );
+
+        return $cached;
+    }
 
     public function authorProfile(): ?AuthorProfileView
     {
