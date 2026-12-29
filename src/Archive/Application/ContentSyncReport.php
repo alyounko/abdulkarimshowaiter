@@ -13,6 +13,7 @@ final readonly class ContentSyncReport
         public int $articlesSynced = 0,
         public int $editorialEssaysSynced = 0,
         public int $poetryLettersSynced = 0,
+        public int $publicationsSynced = 0,
         public int $artworksSynced = 0,
         public int $aiPortraitsSynced = 0,
         public int $interviewsSynced = 0,

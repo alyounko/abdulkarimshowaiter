@@ -10,11 +10,14 @@ use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
+use Src\Archive\Application\PublicationView;
 use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
 use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
+use Src\Archive\Infrastructure\Persistence\Model\PublicationRecord;
 
 final readonly class EloquentArchiveCatalog implements ArchiveCatalog
 {
@@ -71,6 +74,29 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
         );
     }
 
+    public function books(): array
+    {
+        return $this->publicationsByType(PublicationType::Book);
+    }
+
+    public function diwans(): array
+    {
+        return $this->publicationsByType(PublicationType::Diwan);
+    }
+
+    public function publicationBySlug(string $slug): ?PublicationView
+    {
+        $record = PublicationRecord::query()
+            ->where('slug', $slug)
+            ->first();
+
+        if (! $record instanceof PublicationRecord) {
+            return null;
+        }
+
+        return $this->toPublicationView($record);
+    }
+
     /**
      * @return list<GalleryItemView>
      */
@@ -110,6 +136,43 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
         }
 
         return $views;
+    }
+
+    /**
+     * @return list<PublicationView>
+     */
+    private function publicationsByType(PublicationType $type): array
+    {
+        $records = PublicationRecord::query()
+            ->where('type', $type->value)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $views = [];
+        foreach ($records as $record) {
+            $views[] = $this->toPublicationView($record);
+        }
+
+        return $views;
+    }
+
+    private function toPublicationView(PublicationRecord $record): PublicationView
+    {
+        return new PublicationView(
+            slug: $record->slug,
+            type: PublicationType::from($record->type),
+            title: $record->title,
+            coverPath: $record->cover_path,
+            coverWebpPath: $record->cover_webp_path,
+            coverWidth: $record->cover_width,
+            coverHeight: $record->cover_height,
+            isLandscapeCover: $record->is_landscape_cover,
+            pdfPath: $record->pdf_path,
+            pdfSizeBytes: $record->pdf_size_bytes,
+            legacyPdfPath: $record->legacy_pdf_path,
+            sortOrder: $record->sort_order,
+        );
     }
 
     /**

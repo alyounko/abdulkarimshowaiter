@@ -11,6 +11,7 @@ use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
+use Src\Archive\Application\PublicationView;
 
 final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, ArchiveCatalog
 {
@@ -48,6 +49,41 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached instanceof PrivacyPolicyView ? $cached : null;
+    }
+
+    public function books(): array
+    {
+        /** @var list<PublicationView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('publications.books'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->books(),
+        );
+
+        return $cached;
+    }
+
+    public function diwans(): array
+    {
+        /** @var list<PublicationView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('publications.diwans'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->diwans(),
+        );
+
+        return $cached;
+    }
+
+    public function publicationBySlug(string $slug): ?PublicationView
+    {
+        $cached = $this->cache->remember(
+            $this->versionedKey('publications.slug.'.hash('sha256', $slug)),
+            self::TTL_SECONDS,
+            fn (): PublicationView|string => $this->inner->publicationBySlug($slug) ?? self::NOT_FOUND_SENTINEL,
+        );
+
+        return $cached instanceof PublicationView ? $cached : null;
     }
 
     /**

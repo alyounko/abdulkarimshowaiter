@@ -10,9 +10,11 @@ use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
+use Src\Archive\Application\PublicationView;
+use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
 
-it('caches hits, misses, gallery collections, and interviews and invalidates all entries via one monotonic version key', function (): void {
+it('caches hits, misses, publications, gallery collections, and interviews and invalidates all entries via one monotonic version key', function (): void {
     $cache = new Repository(new ArrayStore);
 
     $inner = new class implements ArchiveCatalog
@@ -20,6 +22,12 @@ it('caches hits, misses, gallery collections, and interviews and invalidates all
         public int $authorCalls = 0;
 
         public int $privacyCalls = 0;
+
+        public int $booksCalls = 0;
+
+        public int $diwansCalls = 0;
+
+        public int $publicationSlugCalls = 0;
 
         public int $artworksCalls = 0;
 
@@ -30,6 +38,14 @@ it('caches hits, misses, gallery collections, and interviews and invalidates all
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
+
+        /** @var list<PublicationView> */
+        public array $books = [];
+
+        /** @var list<PublicationView> */
+        public array $diwans = [];
+
+        public ?PublicationView $bySlug = null;
 
         /** @var list<GalleryItemView> */
         public array $artworks = [];
@@ -52,6 +68,27 @@ it('caches hits, misses, gallery collections, and interviews and invalidates all
             $this->privacyCalls++;
 
             return $this->policy;
+        }
+
+        public function books(): array
+        {
+            $this->booksCalls++;
+
+            return $this->books;
+        }
+
+        public function diwans(): array
+        {
+            $this->diwansCalls++;
+
+            return $this->diwans;
+        }
+
+        public function publicationBySlug(string $slug): ?PublicationView
+        {
+            $this->publicationSlugCalls++;
+
+            return $this->bySlug !== null && $this->bySlug->slug === $slug ? $this->bySlug : null;
         }
 
         public function artworks(): array
@@ -86,6 +123,18 @@ it('caches hits, misses, gallery collections, and interviews and invalidates all
     expect($catalog->privacyPolicy())->toBeNull()
         ->and($catalog->privacyPolicy())->toBeNull()
         ->and($inner->privacyCalls)->toBe(1);
+
+    expect($catalog->books())->toBe([])
+        ->and($catalog->books())->toBe([])
+        ->and($inner->booksCalls)->toBe(1);
+
+    expect($catalog->diwans())->toBe([])
+        ->and($catalog->diwans())->toBe([])
+        ->and($inner->diwansCalls)->toBe(1);
+
+    expect($catalog->publicationBySlug('mahrajan-al-huruf'))->toBeNull()
+        ->and($catalog->publicationBySlug('mahrajan-al-huruf'))->toBeNull()
+        ->and($inner->publicationSlugCalls)->toBe(1);
 
     expect($catalog->artworks())->toBe([])
         ->and($catalog->artworks())->toBe([])
@@ -122,6 +171,40 @@ it('caches hits, misses, gallery collections, and interviews and invalidates all
         plainText: 'مقدمة',
     );
 
+    $book = new PublicationView(
+        slug: 'mahrajan-al-huruf',
+        type: PublicationType::Book,
+        title: 'مهرجان الحروف',
+        coverPath: '/media/publications/mahrajan-al-huruf-cover.png',
+        coverWebpPath: '/media/publications/mahrajan-al-huruf-cover.webp',
+        coverWidth: 752,
+        coverHeight: 1080,
+        isLandscapeCover: false,
+        pdfPath: '/media/publications/mahrajan-al-huruf.pdf',
+        pdfSizeBytes: 1762864,
+        legacyPdfPath: '2025/02/d8b1d988d8a7d98ad8a9-d985d987d8b1d8acd8a7d986-d8a7d984d8add8b1d988d981.pdf',
+        sortOrder: 1,
+    );
+
+    $diwan = new PublicationView(
+        slug: 'hiwariyah-shiriyah',
+        type: PublicationType::Diwan,
+        title: 'حوارية شعرية',
+        coverPath: '/media/publications/hiwariyah-shiriyah-cover.jpg',
+        coverWebpPath: '/media/publications/hiwariyah-shiriyah-cover.webp',
+        coverWidth: 560,
+        coverHeight: 420,
+        isLandscapeCover: true,
+        pdfPath: '/media/publications/hiwariyah-shiriyah.pdf',
+        pdfSizeBytes: 503486,
+        legacyPdfPath: '2025/02/d8add988d8a7d8b1d98ad8a9_d8b4d8b9d8b1d98ad8a9.pdf',
+        sortOrder: 5,
+    );
+
+    $inner->books = [$book];
+    $inner->diwans = [$diwan];
+    $inner->bySlug = $book;
+
     $inner->artworks = [
         new GalleryItemView('artwork-01', 'لوحة 1', '/media/artworks/artwork-01.png', '/media/artworks/artwork-01.webp', 1),
     ];
@@ -149,6 +232,16 @@ it('caches hits, misses, gallery collections, and interviews and invalidates all
         ->and($catalog->privacyPolicy()?->title)->toBe('سياسة الخصوصية')
         ->and($catalog->privacyPolicy()?->title)->toBe('سياسة الخصوصية')
         ->and($inner->privacyCalls)->toBe(2)
+        ->and($catalog->books())->toHaveCount(1)
+        ->and($catalog->books())->toHaveCount(1)
+        ->and($inner->booksCalls)->toBe(2)
+        ->and($catalog->diwans())->toHaveCount(1)
+        ->and($catalog->diwans()[0]->isLandscapeCover)->toBeTrue()
+        ->and($catalog->diwans())->toHaveCount(1)
+        ->and($inner->diwansCalls)->toBe(2)
+        ->and($catalog->publicationBySlug('mahrajan-al-huruf')?->title)->toBe('مهرجان الحروف')
+        ->and($catalog->publicationBySlug('mahrajan-al-huruf')?->title)->toBe('مهرجان الحروف')
+        ->and($inner->publicationSlugCalls)->toBe(2)
         ->and($catalog->artworks())->toHaveCount(1)
         ->and($catalog->artworks()[0]->slug)->toBe('artwork-01')
         ->and($inner->artworksCalls)->toBe(2)

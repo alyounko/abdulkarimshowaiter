@@ -12,6 +12,7 @@ use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\Interview\Interview;
+use Src\Archive\Domain\Publication\Publication;
 use Src\Archive\Infrastructure\Persistence\Model\ArticleRecord;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
 use Src\Archive\Infrastructure\Persistence\Model\EditorialEssayRecord;
@@ -19,6 +20,7 @@ use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PoetryLetterRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
+use Src\Archive\Infrastructure\Persistence\Model\PublicationRecord;
 
 final readonly class EloquentArchiveContentWriter implements ArchiveContentWriter
 {
@@ -143,6 +145,47 @@ final readonly class EloquentArchiveContentWriter implements ArchiveContentWrite
                     PoetryLetterRecord::query()->whereNotIn('slug', $slugs)->delete();
                 }
             }
+        });
+    }
+
+    /**
+     * @param  list<Publication>  $publications
+     */
+    public function upsertPublications(array $publications): void
+    {
+        DB::transaction(static function () use ($publications): void {
+            $syncedSlugs = [];
+
+            foreach ($publications as $publication) {
+                $syncedSlugs[] = $publication->slug;
+
+                PublicationRecord::query()->updateOrCreate(
+                    ['slug' => $publication->slug],
+                    [
+                        'type' => $publication->type->value,
+                        'title' => $publication->title,
+                        'cover_path' => $publication->cover->fallbackPath,
+                        'cover_webp_path' => $publication->cover->webpPath,
+                        'cover_width' => $publication->cover->width,
+                        'cover_height' => $publication->cover->height,
+                        'is_landscape_cover' => $publication->isLandscapeCover(),
+                        'pdf_path' => $publication->pdfPath,
+                        'pdf_size_bytes' => $publication->pdfSizeBytes,
+                        'legacy_pdf_path' => $publication->legacyPdfPath,
+                        'sort_order' => $publication->sortOrder,
+                    ],
+                );
+            }
+
+            if ($syncedSlugs === []) {
+                PublicationRecord::query()->delete();
+
+                return;
+            }
+
+            PublicationRecord::query()
+                ->whereNotIn('slug', $syncedSlugs)
+                ->delete();
         });
     }
 

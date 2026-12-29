@@ -8,6 +8,7 @@ use Src\Archive\Application\Exception\ContentSourceException;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Application\Port\ContentSourceReader;
+use Src\Archive\Application\PublicationView;
 use Src\Archive\Domain\Article\Article;
 use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
@@ -21,6 +22,9 @@ use Src\Archive\Domain\Interview\Interview;
 use Src\Archive\Domain\Interview\YouTubeVideoId;
 use Src\Archive\Domain\Poetry\PoetryLetter;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Domain\Publication\CoverImage;
+use Src\Archive\Domain\Publication\Publication;
+use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Domain\ValueObject\ArchiveSlug;
 
 function makeSampleArchiveBundle(): ArchiveContentBundle
@@ -88,6 +92,43 @@ function makeSampleArchiveBundle(): ArchiveContentBundle
     return new ArchiveContentBundle($author, $policy, [$article], [$essay], [$letter]);
 }
 
+/** @return list<Publication> */
+function makeSamplePublications(): array
+{
+    return [
+        new Publication(
+            slug: 'mahrajan-al-huruf',
+            type: PublicationType::Book,
+            title: 'مهرجان الحروف',
+            cover: new CoverImage(
+                fallbackPath: '/media/publications/mahrajan-al-huruf-cover.png',
+                webpPath: '/media/publications/mahrajan-al-huruf-cover.webp',
+                width: 752,
+                height: 1080,
+            ),
+            pdfPath: '/media/publications/mahrajan-al-huruf.pdf',
+            pdfSizeBytes: 1762864,
+            legacyPdfPath: '2025/02/d8b1d988d8a7d98ad8a9-d985d987d8b1d8acd8a7d986-d8a7d984d8add8b1d988d981.pdf',
+            sortOrder: 1,
+        ),
+        new Publication(
+            slug: 'hiwariyah-shiriyah',
+            type: PublicationType::Diwan,
+            title: 'حوارية شعرية',
+            cover: new CoverImage(
+                fallbackPath: '/media/publications/hiwariyah-shiriyah-cover.jpg',
+                webpPath: '/media/publications/hiwariyah-shiriyah-cover.webp',
+                width: 560,
+                height: 420,
+            ),
+            pdfPath: '/media/publications/hiwariyah-shiriyah.pdf',
+            pdfSizeBytes: 503486,
+            legacyPdfPath: '2025/02/d8add988d8a7d8b1d98ad8a9_d8b4d8b9d8b1d98ad8a9.pdf',
+            sortOrder: 5,
+        ),
+    ];
+}
+
 /**
  * @return list<Interview>
  */
@@ -111,8 +152,9 @@ function makeSampleInterviews(): array
     ];
 }
 
-it('reads archive prose, gallery, and interview content, persists them, and invalidates the catalog cache', function (): void {
+it('reads archive prose, publication, gallery, and interview content, persists them, and invalidates the catalog cache', function (): void {
     $bundle = makeSampleArchiveBundle();
+    $publications = makeSamplePublications();
     $sampleArtwork = new GalleryItem(
         collection: GalleryCollection::Artwork,
         slug: 'artwork-01',
@@ -133,13 +175,15 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
 
     $readDirectories = [];
     $written = [];
+    $writtenPublications = [];
     $writtenGalleries = [];
     $writtenInterviews = [];
     $invalidations = 0;
 
-    $reader = new class($bundle, [$sampleArtwork], [$samplePortrait], $interviews, $readDirectories) implements ContentSourceReader
+    $reader = new class($bundle, $publications, [$sampleArtwork], [$samplePortrait], $interviews, $readDirectories) implements ContentSourceReader
     {
         /**
+         * @param  list<Publication>  $publications
          * @param  list<GalleryItem>  $artworks
          * @param  list<GalleryItem>  $portraits
          * @param  list<Interview>|null  $interviews
@@ -147,6 +191,7 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
          */
         public function __construct(
             private readonly ArchiveContentBundle $bundle,
+            private readonly array $publications,
             private readonly array $artworks,
             private readonly array $portraits,
             private readonly ?array $interviews,
@@ -158,6 +203,11 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
             $this->readDirectories[] = $directory;
 
             return $this->bundle;
+        }
+
+        public function readPublications(string $directory): ?array
+        {
+            return $this->publications;
         }
 
         public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
@@ -174,15 +224,17 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
         }
     };
 
-    $writer = new class($written, $writtenGalleries, $writtenInterviews) implements ArchiveContentWriter
+    $writer = new class($written, $writtenPublications, $writtenGalleries, $writtenInterviews) implements ArchiveContentWriter
     {
         /**
          * @param  list<ArchiveContentBundle>  $written
+         * @param  list<list<Publication>>  $writtenPublications
          * @param  array<string, list<GalleryItem>>  $writtenGalleries
          * @param  list<list<Interview>>  $writtenInterviews
          */
         public function __construct(
             public array &$written,
+            public array &$writtenPublications,
             public array &$writtenGalleries,
             public array &$writtenInterviews,
         ) {}
@@ -190,6 +242,11 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
         public function upsertArchiveContent(ArchiveContentBundle $bundle): void
         {
             $this->written[] = $bundle;
+        }
+
+        public function upsertPublications(array $publications): void
+        {
+            $this->writtenPublications[] = $publications;
         }
 
         public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
@@ -222,6 +279,7 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
         ->and($report->articlesSynced)->toBe(1)
         ->and($report->editorialEssaysSynced)->toBe(1)
         ->and($report->poetryLettersSynced)->toBe(1)
+        ->and($report->publicationsSynced)->toBe(2)
         ->and($report->artworksSynced)->toBe(1)
         ->and($report->aiPortraitsSynced)->toBe(1)
         ->and($report->interviewsSynced)->toBe(2)
@@ -230,6 +288,8 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
         ->and($written)->toHaveCount(1)
         ->and($written[0]->authorProfile->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
         ->and($written[0]->privacyPolicy->title)->toBe('سياسة الخصوصية')
+        ->and($writtenPublications)->toHaveCount(1)
+        ->and($writtenPublications[0])->toHaveCount(2)
         ->and($writtenGalleries['artwork'])->toHaveCount(1)
         ->and($writtenGalleries['ai_portrait'])->toHaveCount(1)
         ->and($writtenInterviews)->toHaveCount(1)
@@ -237,9 +297,10 @@ it('reads archive prose, gallery, and interview content, persists them, and inva
         ->and($invalidations)->toBe(1);
 });
 
-it('accepts an explicit directory override and skips optional gallery and interview persistence when absent', function (): void {
+it('accepts an explicit directory override and skips optional collections when source files are absent', function (): void {
     $bundle = makeSampleArchiveBundle();
     $readDirectories = [];
+    $publicationWrites = 0;
     $galleryWrites = 0;
     $interviewWrites = 0;
 
@@ -258,6 +319,11 @@ it('accepts an explicit directory override and skips optional gallery and interv
             return $this->bundle;
         }
 
+        public function readPublications(string $directory): ?array
+        {
+            return null;
+        }
+
         public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
         {
             return null;
@@ -269,14 +335,20 @@ it('accepts an explicit directory override and skips optional gallery and interv
         }
     };
 
-    $writer = new class($galleryWrites, $interviewWrites) implements ArchiveContentWriter
+    $writer = new class($publicationWrites, $galleryWrites, $interviewWrites) implements ArchiveContentWriter
     {
         public function __construct(
+            public int &$publicationWrites,
             public int &$galleryWrites,
             public int &$interviewWrites,
         ) {}
 
         public function upsertArchiveContent(ArchiveContentBundle $bundle): void {}
+
+        public function upsertPublications(array $publications): void
+        {
+            $this->publicationWrites++;
+        }
 
         public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
         {
@@ -299,12 +371,83 @@ it('accepts an explicit directory override and skips optional gallery and interv
     $report = $sync->sync('/custom/content');
 
     expect($report->sourceDirectory)->toBe('/custom/content')
+        ->and($report->publicationsSynced)->toBe(0)
         ->and($report->artworksSynced)->toBe(0)
         ->and($report->aiPortraitsSynced)->toBe(0)
         ->and($report->interviewsSynced)->toBe(0)
         ->and($readDirectories)->toBe(['/custom/content'])
+        ->and($publicationWrites)->toBe(0)
         ->and($galleryWrites)->toBe(0)
         ->and($interviewWrites)->toBe(0);
+});
+
+it('does not write or invalidate cache when reading publications content fails', function (): void {
+    $writes = 0;
+    $invalidations = 0;
+
+    $reader = new class implements ContentSourceReader
+    {
+        public function readArchiveContent(string $directory): ArchiveContentBundle
+        {
+            return makeSampleArchiveBundle();
+        }
+
+        public function readPublications(string $directory): ?array
+        {
+            throw new ContentSourceException('Invalid publications.yaml');
+        }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return null;
+        }
+
+        public function readInterviews(string $directory): ?array
+        {
+            return null;
+        }
+    };
+
+    $writer = new class($writes) implements ArchiveContentWriter
+    {
+        public function __construct(public int &$writes) {}
+
+        public function upsertArchiveContent(ArchiveContentBundle $bundle): void
+        {
+            $this->writes++;
+        }
+
+        public function upsertPublications(array $publications): void
+        {
+            $this->writes++;
+        }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+        {
+            $this->writes++;
+        }
+
+        public function syncInterviews(array $interviews): void
+        {
+            $this->writes++;
+        }
+    };
+
+    $invalidator = new class($invalidations) implements ArchiveCacheInvalidator
+    {
+        public function __construct(public int &$invalidations) {}
+
+        public function invalidate(): void
+        {
+            $this->invalidations++;
+        }
+    };
+
+    $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
+
+    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid publications.yaml');
+    expect($writes)->toBe(0)
+        ->and($invalidations)->toBe(0);
 });
 
 it('does not write or invalidate cache when reading gallery content fails', function (): void {
@@ -316,6 +459,11 @@ it('does not write or invalidate cache when reading gallery content fails', func
         public function readArchiveContent(string $directory): ArchiveContentBundle
         {
             return makeSampleArchiveBundle();
+        }
+
+        public function readPublications(string $directory): ?array
+        {
+            return null;
         }
 
         public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
@@ -334,6 +482,11 @@ it('does not write or invalidate cache when reading gallery content fails', func
         public function __construct(public int &$writes) {}
 
         public function upsertArchiveContent(ArchiveContentBundle $bundle): void
+        {
+            $this->writes++;
+        }
+
+        public function upsertPublications(array $publications): void
         {
             $this->writes++;
         }
@@ -380,6 +533,11 @@ it('does not write archive content or invalidate cache when reading interviews f
             return $this->bundle;
         }
 
+        public function readPublications(string $directory): ?array
+        {
+            return null;
+        }
+
         public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
         {
             return null;
@@ -396,6 +554,11 @@ it('does not write archive content or invalidate cache when reading interviews f
         public function __construct(public int &$writes) {}
 
         public function upsertArchiveContent(ArchiveContentBundle $bundle): void
+        {
+            $this->writes++;
+        }
+
+        public function upsertPublications(array $publications): void
         {
             $this->writes++;
         }
@@ -426,4 +589,26 @@ it('does not write archive content or invalidate cache when reading interviews f
     expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid YouTube ID in interviews.yaml');
     expect($writes)->toBe(0)
         ->and($invalidations)->toBe(0);
+});
+
+it('exposes clean presentation helpers on PublicationView DTO', function (): void {
+    $view = new PublicationView(
+        slug: 'hiwariyah-shiriyah',
+        type: PublicationType::Diwan,
+        title: 'حوارية شعرية',
+        coverPath: '/media/publications/hiwariyah-shiriyah-cover.jpg',
+        coverWebpPath: '/media/publications/hiwariyah-shiriyah-cover.webp',
+        coverWidth: 560,
+        coverHeight: 420,
+        isLandscapeCover: true,
+        pdfPath: '/media/publications/hiwariyah-shiriyah.pdf',
+        pdfSizeBytes: 503486,
+        legacyPdfPath: '2025/02/d8add988d8a7d8b1d98ad8a9_d8b4d8b9d8b1d98ad8a9.pdf',
+        sortOrder: 5,
+    );
+
+    expect($view->readerPath())->toBe('/publications/hiwariyah-shiriyah/read')
+        ->and($view->downloadPath())->toBe('/publications/hiwariyah-shiriyah/download')
+        ->and($view->downloadFilename())->toBe('حوارية شعرية.pdf')
+        ->and($view->coverFallbackMimeType())->toBe('image/jpeg');
 });
