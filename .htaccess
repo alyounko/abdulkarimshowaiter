@@ -1,0 +1,31 @@
+# ==============================================================================
+# InfinityFree htdocs/ Root Isolation for Laravel 13
+# ==============================================================================
+Options -Indexes
+
+# Defense-in-depth: deny direct HTTP access to sensitive filenames & extensions
+# (inherited by subdirectories even if mod_rewrite is bypassed)
+<IfModule mod_authz_core.c>
+    <FilesMatch "(^\.(env|git|ht|editorconfig|npmrc)|^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|pint\.json|vite\.config\.js)$|\.(sqlite[0-9a-zA-Z_-]*|db|sql|log|env|bak|md|neon|lock|yml|yaml|sh|py)$)">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1. Explicitly block VCS and CI directories
+    RewriteRule ^(\.git|\.github)(/|$) - [F,L]
+
+    # 2. Block all hidden dotfiles & dot-directories except /.well-known/ (SSL/ACME)
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+    # 3. Explicitly block internal application directories before rewriting to public/
+    RewriteRule ^(app|bootstrap|config|content|database|docs|lang|node_modules|resources|routes|scripts|src|storage|tests|vendor)(/|$) - [R=404,L]
+
+    # 4. Explicitly block root project manifests and tooling files
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|pint\.json|vite\.config\.js|AGENTS\.md|GLOSSARY-MAP\.md|CNAME)$ - [R=404,L]
+
+    # 5. Route all remaining traffic internally into public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

@@ -12,6 +12,8 @@ use Src\Archive\Application\CareerStatView;
 use Src\Archive\Application\EditorialEssaySummaryView;
 use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
+use Src\Archive\Application\HomeHubCardView;
+use Src\Archive\Application\HomePageView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PoetryLetterSummaryView;
 use Src\Archive\Application\PoetryLetterView;
@@ -60,6 +62,8 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
 
         public int $editorialEssaySlugCalls = 0;
 
+        public int $homePageCalls = 0;
+
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
@@ -98,6 +102,8 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         public array $editorialEssays = [];
 
         public ?EditorialEssayView $essayBySlug = null;
+
+        public ?HomePageView $homePage = null;
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -222,6 +228,19 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
 
             return $this->essayBySlug !== null && $this->essayBySlug->slug === $slug ? $this->essayBySlug : null;
         }
+
+        public function homePage(): HomePageView
+        {
+            $this->homePageCalls++;
+
+            return $this->homePage ?? new HomePageView(
+                authorProfile: null,
+                artworksCount: 0,
+                writingsCount: 0,
+                careerStats: [],
+                hubCards: [],
+            );
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
@@ -297,6 +316,10 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
     expect($catalog->editorialEssayBySlug('taqdimat'))->toBeNull()
         ->and($catalog->editorialEssayBySlug('taqdimat'))->toBeNull()
         ->and($inner->editorialEssaySlugCalls)->toBe(1);
+
+    expect($catalog->homePage()->artworksCount)->toBe(0)
+        ->and($catalog->homePage()->artworksCount)->toBe(0)
+        ->and($inner->homePageCalls)->toBe(1);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -448,6 +471,26 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         publishedDate: '2025/02/22',
     );
 
+    $inner->homePage = new HomePageView(
+        authorProfile: $inner->author,
+        artworksCount: 77,
+        writingsCount: 35,
+        careerStats: [
+            new CareerStatView('عاماً من الإبداع', 40, 'fas fa-pen-nib'),
+            new CareerStatView('لوحة فنية', 77, 'fas fa-palette'),
+        ],
+        hubCards: [
+            new HomeHubCardView(
+                title: 'الأدب',
+                description: 'تصفح المجموعات الشعرية والأعمال الأدبية.',
+                url: '/literature',
+                imageFallbackPath: '/media/publications/mahrajan-al-huruf-cover.png',
+                imageWebpPath: '/media/publications/mahrajan-al-huruf-cover.webp',
+                imageAlt: 'الأدب',
+            ),
+        ],
+    );
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -505,7 +548,11 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($inner->editorialEssaysForHubCalls)->toBe(2)
         ->and($catalog->editorialEssayBySlug('taqdimat')?->title)->toBe('تقديمات')
         ->and($catalog->editorialEssayBySlug('taqdimat')?->title)->toBe('تقديمات')
-        ->and($inner->editorialEssaySlugCalls)->toBe(2);
+        ->and($inner->editorialEssaySlugCalls)->toBe(2)
+        ->and($catalog->homePage()->artworksCount)->toBe(77)
+        ->and($catalog->homePage()->writingsCount)->toBe(35)
+        ->and($catalog->homePage()->hubCards)->toHaveCount(1)
+        ->and($inner->homePageCalls)->toBe(2);
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);
