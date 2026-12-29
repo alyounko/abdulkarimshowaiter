@@ -11,16 +11,20 @@ use Src\Archive\Application\ArticleSummaryView;
 use Src\Archive\Application\ArticleView;
 use Src\Archive\Application\AuthorProfileView;
 use Src\Archive\Application\CareerStatView;
+use Src\Archive\Application\EditorialEssaySummaryView;
+use Src\Archive\Application\EditorialEssayView;
 use Src\Archive\Application\GalleryItemView;
 use Src\Archive\Application\InterviewView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
 use Src\Archive\Application\WritingCardView;
 use Src\Archive\Application\WritingsPageView;
+use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 use Src\Archive\Domain\Gallery\GalleryCollection;
 use Src\Archive\Domain\Publication\PublicationType;
 use Src\Archive\Infrastructure\Persistence\Model\ArticleRecord;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\EditorialEssayRecord;
 use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\InterviewRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
@@ -258,6 +262,77 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             perPage: $normalizedPerPage,
             total: $total,
             hasMore: ($offset + count($items)) < $total,
+        );
+    }
+
+    /**
+     * @return list<EditorialEssaySummaryView>
+     */
+    public function editorialEssays(): array
+    {
+        $records = EditorialEssayRecord::query()
+            ->orderBy('published_at')
+            ->orderBy('id')
+            ->get();
+
+        $views = [];
+
+        foreach ($records as $record) {
+            $views[] = $this->toEditorialEssaySummaryView($record);
+        }
+
+        return $views;
+    }
+
+    /**
+     * @return list<EditorialEssaySummaryView>
+     */
+    public function editorialEssaysForHub(EditorialEssayHub $hub): array
+    {
+        $records = EditorialEssayRecord::query()
+            ->where('contextual_hub', $hub->value)
+            ->orderBy('published_at')
+            ->orderBy('id')
+            ->get();
+
+        $views = [];
+
+        foreach ($records as $record) {
+            $views[] = $this->toEditorialEssaySummaryView($record);
+        }
+
+        return $views;
+    }
+
+    public function editorialEssayBySlug(string $slug): ?EditorialEssayView
+    {
+        $record = EditorialEssayRecord::query()
+            ->where('slug', $slug)
+            ->first();
+
+        if (! $record instanceof EditorialEssayRecord) {
+            return null;
+        }
+
+        return new EditorialEssayView(
+            slug: $record->slug,
+            title: $record->title,
+            bodyHtml: $record->body_html,
+            excerpt: $record->excerpt,
+            contextualHub: EditorialEssayHub::from($record->contextual_hub),
+            publishedDate: $record->published_at?->format('Y/m/d'),
+        );
+    }
+
+    private function toEditorialEssaySummaryView(EditorialEssayRecord $record): EditorialEssaySummaryView
+    {
+        return new EditorialEssaySummaryView(
+            slug: $record->slug,
+            title: $record->title,
+            excerpt: $record->excerpt,
+            contextualHub: EditorialEssayHub::from($record->contextual_hub),
+            publishedDate: $record->published_at?->format('Y/m/d'),
+            url: '/essays/'.$record->slug,
         );
     }
 

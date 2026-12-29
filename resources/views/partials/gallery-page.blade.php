@@ -37,6 +37,11 @@
             @endforeach
         </div>
 
+        @include('partials.contextual-essays', [
+            'essays' => $essays ?? [],
+            'heading' => $essaysHeading ?? null,
+        ])
+
         <div class="text-center mt-5">
             <a href="/" class="btn btn-gold rounded-pill px-4">
                 <i class="fas fa-arrow-right ms-2"></i> العودة للرئيسية
