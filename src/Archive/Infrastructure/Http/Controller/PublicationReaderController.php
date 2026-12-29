@@ -6,6 +6,7 @@ namespace Src\Archive\Infrastructure\Http\Controller;
 
 use Illuminate\Contracts\View\View;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\Seo\StructuredDataBuilder;
 use Src\Archive\Infrastructure\Http\PublicationPdfFileResolver;
 
 final readonly class PublicationReaderController
@@ -14,6 +15,7 @@ final readonly class PublicationReaderController
         string $slug,
         ArchiveCatalog $catalog,
         PublicationPdfFileResolver $pdfFiles,
+        StructuredDataBuilder $structuredData,
     ): View {
         $publication = $catalog->publicationBySlug($slug);
         if ($publication === null || $pdfFiles->resolveExistingPath($publication) === null) {
@@ -22,6 +24,7 @@ final readonly class PublicationReaderController
 
         return view('pages.publication-reader', [
             'publication' => $publication,
+            'structuredData' => $structuredData->publicationReader($publication),
         ]);
     }
 }

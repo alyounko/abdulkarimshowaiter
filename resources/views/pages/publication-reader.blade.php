@@ -2,6 +2,13 @@
 @php
     $resolvedViewMode = $viewMode ?? null;
     $resolvedViewport = $viewportMeta ?? 'width=device-width, initial-scale=1.0';
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+    $canonicalUrl = $canonicalBase.$publication->readerPath();
+    $coverImageUrl = $canonicalBase.$publication->coverPath;
+    $readerDescription = ($publication->type === \Src\Archive\Domain\Publication\PublicationType::Diwan ? 'قراءة ديوان ' : 'قراءة كتاب ')
+        .$publication->title
+        .' للدكتور عبد الكريم الشويطر عبر الإنترنت.';
+    $readerOgTitle = 'قراءة - '.$publication->title.' - د. عبد الكريم الشويطر';
 @endphp
 <html lang="ar" dir="rtl"@if ($resolvedViewMode === 'mobile') class="view-mobile"@elseif ($resolvedViewMode === 'desktop') class="view-desktop"@endif>
 <head>
@@ -9,13 +16,27 @@
     <meta name="viewport" content="{{ $resolvedViewport }}">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>قراءة - {{ $publication->title }}</title>
-    <link rel="canonical" href="{{ url($publication->readerPath()) }}">
+    <meta name="description" content="{{ $readerDescription }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta property="og:title" content="{{ $readerOgTitle }}">
+    <meta property="og:description" content="{{ $readerDescription }}">
+    <meta property="og:image" content="{{ $coverImageUrl }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:type" content="book">
+    <meta property="og:locale" content="ar_AR">
+    <meta property="og:site_name" content="د. عبد الكريم الشويطر">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $readerOgTitle }}">
+    <meta name="twitter:description" content="{{ $readerDescription }}">
+    <meta name="twitter:image" content="{{ $coverImageUrl }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     @vite(['resources/css/publication-reader.css', 'resources/js/publication-reader.js'])
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+    @stack('structured_data')
 </head>
 <body>
     <div class="reader-toolbar">

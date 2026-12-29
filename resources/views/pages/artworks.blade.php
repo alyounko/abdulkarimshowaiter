@@ -1,13 +1,21 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', 'الأعمال الفنية - د.عبد الكريم الشويطر')
 @section('meta_description', 'معرض لوحات فنية تشكيلية من إبداع الطبيب الشاعر الفنان د. عبد الكريم الشويطر.')
-@section('canonical', url('/artworks'))
+@section('canonical', $canonicalBase.'/artworks')
 @section('og_title', 'الأعمال الفنية - د. عبد الكريم الشويطر')
 @section('og_description', 'لوحات فنية تشكيلية من إبداع الطبيب الشاعر الفنان د. عبد الكريم الشويطر.')
 @if ($items !== [])
-    @section('og_image', url($items[0]->imagePath))
+    @section('og_image', $canonicalBase.$items[0]->imagePath)
 @endif
+
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
 
 @push('styles')
     @vite(['resources/css/artworks.css'])

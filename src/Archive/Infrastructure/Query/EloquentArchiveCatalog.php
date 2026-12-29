@@ -21,6 +21,7 @@ use Src\Archive\Application\PoetryLetterSummaryView;
 use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\SitemapEntryView;
 use Src\Archive\Application\WritingCardView;
 use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
@@ -391,6 +392,103 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             excerpt: $record->excerpt,
             contextualHub: EditorialEssayHub::from($record->contextual_hub),
             publishedDate: $record->published_at?->format('Y/m/d'),
+        );
+    }
+
+    /**
+     * @return list<SitemapEntryView>
+     */
+    public function sitemapEntries(): array
+    {
+        $entries = $this->coreHubSitemapEntries();
+
+        $publications = PublicationRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['slug']);
+
+        foreach ($publications as $publication) {
+            $entries[] = new SitemapEntryView(
+                path: '/publications/'.$publication->slug.'/read',
+                lastModified: null,
+                changeFreq: 'monthly',
+                priority: '0.8',
+            );
+        }
+
+        $articles = ArticleRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['slug', 'published_at']);
+
+        foreach ($articles as $article) {
+            $entries[] = new SitemapEntryView(
+                path: '/articles/'.$article->slug,
+                lastModified: $article->published_at?->format('Y-m-d'),
+                changeFreq: 'monthly',
+                priority: '0.7',
+            );
+        }
+
+        $essays = EditorialEssayRecord::query()
+            ->orderBy('published_at')
+            ->orderBy('id')
+            ->get(['slug', 'published_at']);
+
+        foreach ($essays as $essay) {
+            $entries[] = new SitemapEntryView(
+                path: '/essays/'.$essay->slug,
+                lastModified: $essay->published_at?->format('Y-m-d'),
+                changeFreq: 'monthly',
+                priority: '0.7',
+            );
+        }
+
+        $letters = PoetryLetterRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['slug']);
+
+        foreach ($letters as $letter) {
+            $entries[] = new SitemapEntryView(
+                path: '/poems/'.$letter->slug,
+                lastModified: null,
+                changeFreq: 'monthly',
+                priority: '0.7',
+            );
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return list<SitemapEntryView>
+     */
+    private function coreHubSitemapEntries(): array
+    {
+        $hubs = [
+            ['/', 'weekly', '1.0'],
+            ['/about', 'monthly', '0.8'],
+            ['/literature', 'weekly', '0.9'],
+            ['/books', 'monthly', '0.9'],
+            ['/diwans', 'monthly', '0.9'],
+            ['/articles', 'weekly', '0.9'],
+            ['/poems', 'monthly', '0.9'],
+            ['/artworks', 'monthly', '0.8'],
+            ['/ai-portraits', 'monthly', '0.8'],
+            ['/interviews', 'monthly', '0.8'],
+            ['/contact', 'yearly', '0.6'],
+            ['/privacy', 'yearly', '0.4'],
+        ];
+
+        return array_map(
+            static fn (array $hub): SitemapEntryView => new SitemapEntryView(
+                path: $hub[0],
+                lastModified: null,
+                changeFreq: $hub[1],
+                priority: $hub[2],
+            ),
+            $hubs,
         );
     }
 

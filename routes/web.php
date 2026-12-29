@@ -28,6 +28,8 @@ use Src\Archive\Infrastructure\Http\Controller\PoetryLetterController;
 use Src\Archive\Infrastructure\Http\Controller\PrivacyPolicyController;
 use Src\Archive\Infrastructure\Http\Controller\PublicationDownloadController;
 use Src\Archive\Infrastructure\Http\Controller\PublicationReaderController;
+use Src\Archive\Infrastructure\Http\Controller\RobotsController;
+use Src\Archive\Infrastructure\Http\Controller\SitemapController;
 use Src\Archive\Infrastructure\Http\Controller\WritingsFeedApiController;
 
 Route::get('/', HomeController::class)->name('archive.home');
@@ -69,6 +71,14 @@ Route::get('/api/articles', WritingsFeedApiController::class)
 Route::get('/api.php', LegacyWritingsFeedApiController::class)
     ->withoutMiddleware($statelessJsonExcludedMiddleware)
     ->name('archive.api.legacy_articles');
+
+Route::get('/sitemap.xml', SitemapController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.sitemap');
+
+Route::get('/robots.txt', RobotsController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.robots');
 
 Route::get('/index.php', [LegacyRedirectController::class, 'index'])
     ->name('archive.legacy.index');

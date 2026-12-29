@@ -19,6 +19,7 @@ use Src\Archive\Application\PoetryLetterSummaryView;
 use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\SitemapEntryView;
 use Src\Archive\Application\WritingCardView;
 use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
@@ -64,6 +65,8 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
 
         public int $homePageCalls = 0;
 
+        public int $sitemapEntriesCalls = 0;
+
         public ?AuthorProfileView $author = null;
 
         public ?PrivacyPolicyView $policy = null;
@@ -104,6 +107,9 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         public ?EditorialEssayView $essayBySlug = null;
 
         public ?HomePageView $homePage = null;
+
+        /** @var list<SitemapEntryView> */
+        public array $sitemapEntries = [];
 
         public function authorProfile(): ?AuthorProfileView
         {
@@ -241,6 +247,13 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
                 hubCards: [],
             );
         }
+
+        public function sitemapEntries(): array
+        {
+            $this->sitemapEntriesCalls++;
+
+            return $this->sitemapEntries;
+        }
     };
 
     $catalog = new CachedArchiveCatalog($inner, $cache);
@@ -320,6 +333,10 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
     expect($catalog->homePage()->artworksCount)->toBe(0)
         ->and($catalog->homePage()->artworksCount)->toBe(0)
         ->and($inner->homePageCalls)->toBe(1);
+
+    expect($catalog->sitemapEntries())->toBe([])
+        ->and($catalog->sitemapEntries())->toBe([])
+        ->and($inner->sitemapEntriesCalls)->toBe(1);
 
     // Populate inner source and invalidate version key
     $inner->author = new AuthorProfileView(
@@ -491,6 +508,10 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ],
     );
 
+    $inner->sitemapEntries = [
+        new SitemapEntryView('/', null, 'weekly', '1.0'),
+    ];
+
     $catalog->invalidate();
 
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(2)
@@ -552,7 +573,14 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($catalog->homePage()->artworksCount)->toBe(77)
         ->and($catalog->homePage()->writingsCount)->toBe(35)
         ->and($catalog->homePage()->hubCards)->toHaveCount(1)
-        ->and($inner->homePageCalls)->toBe(2);
+        ->and($inner->homePageCalls)->toBe(2)
+        ->and($catalog->sitemapEntries())->toHaveCount(1)
+        ->and($catalog->sitemapEntries()[0]->path)->toBe('/')
+        ->and($inner->sitemapEntriesCalls)->toBe(2);
+
+    $inner->sitemapEntries = [
+        new SitemapEntryView('/', null, 'weekly', '1.0'),
+    ];
 
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);

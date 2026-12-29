@@ -68,4 +68,9 @@ interface ArchiveCatalog
     public function editorialEssaysForHub(EditorialEssayHub $hub): array;
 
     public function editorialEssayBySlug(string $slug): ?EditorialEssayView;
+
+    /**
+     * @return list<SitemapEntryView>
+     */
+    public function sitemapEntries(): array;
 }

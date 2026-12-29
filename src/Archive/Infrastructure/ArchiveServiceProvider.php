@@ -19,6 +19,7 @@ use Src\Archive\Application\Port\ContentSourceReader;
 use Src\Archive\Application\Port\LegacyDatabaseReader;
 use Src\Archive\Application\Port\LegacyRedirectMapReader;
 use Src\Archive\Application\Redirect\DefaultLegacyRedirectResolver;
+use Src\Archive\Application\Seo\StructuredDataBuilder;
 use Src\Archive\Domain\Text\WordPressHtmlCleaner;
 use Src\Archive\Infrastructure\Console\ArchiveImportLegacyCommand;
 use Src\Archive\Infrastructure\Console\ArchiveSyncCommand;
@@ -95,6 +96,14 @@ final class ArchiveServiceProvider extends ServiceProvider
 
         $this->app->bind(LegacyRedirectMapReader::class, CachedLegacyRedirectMapReader::class);
         $this->app->bind(LegacyRedirectResolver::class, DefaultLegacyRedirectResolver::class);
+
+        $this->app->bind(StructuredDataBuilder::class, static function (): StructuredDataBuilder {
+            $appUrl = config('app.url');
+
+            return new StructuredDataBuilder(
+                is_string($appUrl) && $appUrl !== '' ? $appUrl : 'http://localhost',
+            );
+        });
 
         $this->app->singleton(ArchiveContentSync::class, static function (Application $app): ArchiveContentSync {
             /** @var ContentSourceReader $reader */

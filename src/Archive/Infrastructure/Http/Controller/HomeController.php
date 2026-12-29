@@ -6,13 +6,17 @@ namespace Src\Archive\Infrastructure\Http\Controller;
 
 use Illuminate\Contracts\View\View;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\Seo\StructuredDataBuilder;
 
 final readonly class HomeController
 {
-    public function __invoke(ArchiveCatalog $catalog): View
+    public function __invoke(ArchiveCatalog $catalog, StructuredDataBuilder $structuredData): View
     {
+        $home = $catalog->homePage();
+
         return view('pages.home', [
-            'home' => $catalog->homePage(),
+            'home' => $home,
+            'structuredData' => $structuredData->homePage($home),
         ]);
     }
 }

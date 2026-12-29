@@ -19,6 +19,7 @@ use Src\Archive\Application\PoetryLetterView;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\PrivacyPolicyView;
 use Src\Archive\Application\PublicationView;
+use Src\Archive\Application\SitemapEntryView;
 use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
@@ -275,6 +276,21 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
         );
 
         return $cached instanceof EditorialEssayView ? $cached : null;
+    }
+
+    /**
+     * @return list<SitemapEntryView>
+     */
+    public function sitemapEntries(): array
+    {
+        /** @var list<SitemapEntryView> $cached */
+        $cached = $this->cache->remember(
+            $this->versionedKey('sitemap_entries'),
+            self::TTL_SECONDS,
+            fn (): array => $this->inner->sitemapEntries(),
+        );
+
+        return $cached;
     }
 
     public function invalidate(): void

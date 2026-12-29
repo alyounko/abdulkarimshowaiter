@@ -1,8 +1,12 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', $policy->title.' - د.عبد الكريم الشويطر')
 @section('meta_description', $policy->title.' - '.$policy->subtitle)
-@section('canonical', url('/privacy'))
+@section('canonical', $canonicalBase.'/privacy')
 @section('og_title', $policy->title.' - د. عبد الكريم الشويطر')
 @section('og_description', $policy->subtitle.' - '.$policy->description)
 

@@ -1,10 +1,18 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', 'المقابلات المرئية - د.عبد الكريم الشويطر')
 @section('meta_description', 'أجرى د. عبد الكريم الشويطر عدداً من المقابلات المرئية واللقاءات التلفزيونية.')
-@section('canonical', url('/interviews'))
+@section('canonical', $canonicalBase.'/interviews')
 @section('og_title', 'المقابلات المرئية - د. عبد الكريم الشويطر')
 @section('og_description', 'أجرى د. عبد الكريم الشويطر عدداً من المقابلات المرئية واللقاءات التلفزيونية.')
+
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
 
 @push('styles')
     @vite(['resources/css/interviews.css'])

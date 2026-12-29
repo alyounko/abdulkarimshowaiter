@@ -9,12 +9,20 @@
         ? array_slice($authorProfile->biographyParagraphs, 0, 2)
         : [];
     $curatedQuotes = $authorProfile?->curatedQuotes ?? [];
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
 @section('title', 'موقع د.عبد الكريم الشويطر')
-@section('canonical', url('/'))
-@section('og_image', url($portraitFallbackPath))
+@section('meta_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')
+@section('canonical', $canonicalBase)
+@section('og_title', 'د. عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي')
+@section('og_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')
+@section('og_image', $canonicalBase.$portraitFallbackPath)
 @section('body_class', 'home-page')
+
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
 
 @section('before_navbar')
     <!-- Scroll Progress Bar -->

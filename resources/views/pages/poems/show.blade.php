@@ -1,10 +1,18 @@
 @extends('layouts.app')
 
+@php
+    $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
+@endphp
+
 @section('title', $letter->title.' - د.عبد الكريم الشويطر')
 @section('meta_description', $letter->title.' - مختارات من الشعر العربي كما انتقاها د. عبد الكريم الشويطر.')
-@section('canonical', url('/poems/'.$letter->slug))
+@section('canonical', $canonicalBase.'/poems/'.$letter->slug)
 @section('og_title', $letter->title.' - مختارات من الشعر العربي - د. عبد الكريم الشويطر')
 @section('og_description', 'مختارات شعرية عربية تحت '.$letter->title.' كما انتقاها د. عبد الكريم الشويطر.')
+
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
 
 @section('content')
 <div class="standard-hero text-center py-4">
