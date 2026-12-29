@@ -10,6 +10,10 @@
 @section('og_title', 'الأعمال الأدبية - د. عبد الكريم الشويطر')
 @section('og_description', 'اكتشف أعمال الدكتور عبد الكريم الشويطر الأدبية المصنفة بعناية، من المقالات الإنسانية إلى الدواوين والكتب والمختارات الشعرية.')
 
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
+
 @push('styles')
     @vite(['resources/css/literature.css'])
 @endpush

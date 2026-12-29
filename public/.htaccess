@@ -10,6 +10,10 @@
     RewriteCond %{THE_REQUEST} \s/+public(/|\s|\?) [NC]
     RewriteRule ^ - [R=404,L]
 
+    # Redirect direct external /index.php requests to / on standard DocumentRoot = public/ hosts
+    RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ / [R=301,L,QSA]
+
     # Block dotfiles inside public/ except /.well-known/
     RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 

@@ -169,3 +169,78 @@ it('fails cleanly when the content source directory is missing or publications.y
         ->and(DB::table('archive_privacy_policies')->count())->toBe(1)
         ->and(DB::table('archive_publications')->count())->toBe(8);
 });
+
+it('sanitizes unsafe HTML payloads in hand-authored Markdown and HTML prose during archive:sync', function (): void {
+    $tempDir = storage_path('framework/testing/archive-sync-sanitize-'.uniqid());
+    File::ensureDirectoryExists($tempDir.'/articles');
+
+    try {
+        copy(base_path('content/profile.yaml'), $tempDir.'/profile.yaml');
+        file_put_contents($tempDir.'/articles/01-authored.md', <<<'MD'
+---
+slug: authored-security-check
+title: 'مقال اختبار الأمان'
+sort_order: 1
+published_at: '2026-04-01 10:00:00'
+legacy_slugs: []
+---
+
+نص مع <a href="javascript:alert(1)">نقر</a> و <img src="x" onerror="alert(1)"> و <iframe src="https://evil.example"></iframe> و [رابط موثوق](https://example.com).
+MD);
+
+        $this->artisan('archive:sync', ['--path' => $tempDir])->assertSuccessful();
+
+        $stored = DB::table('archive_articles')->where('slug', 'authored-security-check')->first();
+        expect($stored)->not->toBeNull()
+            ->and((string) $stored->body_html)
+            ->toContain('<a href="https://example.com">رابط موثوق</a>')
+            ->not->toContain('javascript:')
+            ->not->toContain('onerror=')
+            ->not->toContain('<iframe');
+    } finally {
+        File::deleteDirectory($tempDir);
+    }
+});
+
+it('rejects duplicate slugs in articles, essays, and poems directories without corrupting existing data', function (string $subDir, string $fileA, string $fileB, string $content): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+    $initialArticles = DB::table('archive_articles')->count();
+    $initialEssays = DB::table('archive_editorial_essays')->count();
+    $initialPoems = DB::table('archive_poetry_letters')->count();
+
+    $tempDir = storage_path('framework/testing/archive-sync-dup-'.uniqid());
+    File::ensureDirectoryExists($tempDir.'/'.$subDir);
+
+    try {
+        copy(base_path('content/profile.yaml'), $tempDir.'/profile.yaml');
+        file_put_contents($tempDir.'/'.$subDir.'/'.$fileA, $content);
+        file_put_contents($tempDir.'/'.$subDir.'/'.$fileB, $content);
+
+        $this->artisan('archive:sync', ['--path' => $tempDir])->assertFailed();
+    } finally {
+        File::deleteDirectory($tempDir);
+    }
+
+    expect(DB::table('archive_articles')->count())->toBe($initialArticles)
+        ->and(DB::table('archive_editorial_essays')->count())->toBe($initialEssays)
+        ->and(DB::table('archive_poetry_letters')->count())->toBe($initialPoems);
+})->with([
+    'duplicate article slug' => [
+        'articles',
+        '01-a.md',
+        '02-b.md',
+        "---\nslug: duplicate-slug\ntitle: 'مقال مكرر'\nsort_order: 1\n---\n\nفقرة أولى.\n",
+    ],
+    'duplicate essay slug' => [
+        'essays',
+        'a.md',
+        'b.md',
+        "---\nslug: duplicate-essay\ntitle: 'تقديم مكرر'\ncontextual_hub: diwans\n---\n\nفقرة أولى.\n",
+    ],
+    'duplicate poetry letter slug' => [
+        'poems',
+        '01-alif.html',
+        '02-alif-copy.html',
+        "---\nslug: alif\nletter_name: 'الألف'\ntitle: 'حرف الألف'\nsort_order: 1\n---\n<pre class=\"poem-verse\">بيت شعر ** بيت شعر</pre>\n",
+    ],
+]);

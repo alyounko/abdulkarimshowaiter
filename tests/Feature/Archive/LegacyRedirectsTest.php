@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\DB;
 use Src\Archive\Application\LegacyRedirectResolver;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
 
-const BASELINE_JSON_PATH = 'C:/wt/aks/notes/legacy-characterization-baseline.json';
-
 /**
  * @return array{
  *     pages: array{published_pages: list<array{slug: string, encoded_query_slug: string, request_path: string, glossary_category: string}>},
@@ -18,9 +16,10 @@ const BASELINE_JSON_PATH = 'C:/wt/aks/notes/legacy-characterization-baseline.jso
  */
 function loadLegacyBaseline(): array
 {
-    expect(is_file(BASELINE_JSON_PATH))->toBeTrue('Expected legacy baseline fixture at '.BASELINE_JSON_PATH);
+    $baselinePath = base_path('tests/Fixtures/legacy-characterization-baseline.json');
+    expect(is_file($baselinePath))->toBeTrue('Expected legacy baseline fixture at '.$baselinePath);
 
-    $raw = (string) file_get_contents(BASELINE_JSON_PATH);
+    $raw = (string) file_get_contents($baselinePath);
     if (str_starts_with($raw, "\xFF\xFE")) {
         $raw = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16LE');
     } elseif (str_starts_with($raw, "\xFE\xFF")) {

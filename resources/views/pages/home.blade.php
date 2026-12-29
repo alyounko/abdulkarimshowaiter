@@ -14,7 +14,7 @@
 
 @section('title', 'موقع د.عبد الكريم الشويطر')
 @section('meta_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')
-@section('canonical', $canonicalBase)
+@section('canonical', $canonicalBase.'/')
 @section('og_title', 'د. عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي')
 @section('og_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')
 @section('og_image', $canonicalBase.$portraitFallbackPath)

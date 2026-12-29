@@ -190,6 +190,79 @@ final readonly class StructuredDataBuilder
     /**
      * @return list<array<string, mixed>>
      */
+    public function literatureHub(): array
+    {
+        return $this->collectionHub(
+            name: 'الأعمال الأدبية',
+            description: 'مجموعة أعمال الدكتور عبد الكريم الشويطر الأدبية: المقالات، الدواوين، الكتب، ومختارات من الشعر العربي.',
+            path: '/literature',
+            breadcrumbs: [
+                ['name' => 'الرئيسية', 'path' => '/'],
+                ['name' => 'الأعمال الأدبية', 'path' => '/literature'],
+            ],
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function articlesIndex(): array
+    {
+        return $this->collectionHub(
+            name: 'المقالات',
+            description: 'مجموعة من المقالات الفكرية والأدبية والوطنية بقلم الدكتور عبد الكريم الشويطر.',
+            path: '/articles',
+            breadcrumbs: [
+                ['name' => 'الرئيسية', 'path' => '/'],
+                ['name' => 'الأعمال الأدبية', 'path' => '/literature'],
+                ['name' => 'المقالات', 'path' => '/articles'],
+            ],
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function poetryAnthology(): array
+    {
+        return $this->collectionHub(
+            name: 'مختارات من الشعر العربي',
+            description: 'مختارات من الشعر العربي كما انتقاها د. عبد الكريم الشويطر، مرتبة أبجدياً حسب الحروف العربية.',
+            path: '/poems',
+            breadcrumbs: [
+                ['name' => 'الرئيسية', 'path' => '/'],
+                ['name' => 'الأعمال الأدبية', 'path' => '/literature'],
+                ['name' => 'مختارات من الشعر العربي', 'path' => '/poems'],
+            ],
+        );
+    }
+
+    /**
+     * @param  list<array{name: string, path: string}>  $breadcrumbs
+     * @return list<array<string, mixed>>
+     */
+    private function collectionHub(
+        string $name,
+        string $description,
+        string $path,
+        array $breadcrumbs,
+    ): array {
+        return [
+            [
+                '@context' => self::SCHEMA_CONTEXT,
+                '@type' => 'CollectionPage',
+                'name' => $name,
+                'description' => $description,
+                'inLanguage' => 'ar',
+                'url' => $this->url($path),
+            ],
+            $this->breadcrumbList($breadcrumbs),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function poetryLetter(PoetryLetterView $letter): array
     {
         $path = '/poems/'.$letter->slug;

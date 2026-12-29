@@ -2,22 +2,27 @@
     const STORAGE_KEY = 'site-view-mode';
     const root = document.documentElement;
 
-    if (!root.classList.contains('view-mobile') && !root.classList.contains('view-desktop')) {
-        const param = new URLSearchParams(window.location.search).get('view');
-        if (param !== 'mobile' && param !== 'desktop') {
-            let saved = null;
-            try {
-                saved = localStorage.getItem(STORAGE_KEY);
-            } catch {
-                // Ignore storage restrictions
-            }
-            const natural = window.innerWidth <= 768 ? 'mobile' : 'desktop';
-            const view = saved || natural;
-            if (view === 'mobile') {
-                root.classList.add('view-mobile');
-            } else if (view === 'desktop') {
-                root.classList.add('view-desktop');
-            }
+    const param = new URLSearchParams(window.location.search).get('view');
+
+    if (param === 'natural') {
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch {
+            // Ignore storage restrictions
+        }
+    } else if (!root.classList.contains('view-mobile') && !root.classList.contains('view-desktop') && param !== 'mobile' && param !== 'desktop') {
+        let saved = null;
+        try {
+            saved = localStorage.getItem(STORAGE_KEY);
+        } catch {
+            // Ignore storage restrictions
+        }
+        const natural = window.innerWidth <= 768 ? 'mobile' : 'desktop';
+        const view = saved || natural;
+        if (view === 'mobile') {
+            root.classList.add('view-mobile');
+        } else if (view === 'desktop') {
+            root.classList.add('view-desktop');
         }
     }
 

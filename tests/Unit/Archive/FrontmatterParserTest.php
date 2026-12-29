@@ -68,3 +68,23 @@ it('rejects files missing valid YAML frontmatter fences', function (): void {
     expect(fn () => $parser->parse('<p>بدون مقدمة</p>', isMarkdown: false, sourceName: 'broken.html'))
         ->toThrow(ContentSourceException::class);
 });
+
+it('sanitizes unsafe links, event handlers, and embedded tags in hand-authored Markdown and HTML files', function (): void {
+    $rawMd = <<<'MD'
+---
+slug: unsafe-markdown-test
+title: 'مقال تجريبي'
+---
+
+فقرة مع <a href="javascript:alert(1)">رابط خطير</a> و <img src="x" onerror="alert(1)"> و <iframe src="https://evil.example"></iframe> و [رابط آمن](https://example.com).
+MD;
+
+    $parser = new FrontmatterParser;
+    $doc = $parser->parse($rawMd, isMarkdown: true, sourceName: 'unsafe-markdown-test.md');
+
+    expect($doc->bodyHtml)
+        ->toContain('<a href="https://example.com">رابط آمن</a>')
+        ->not->toContain('javascript:')
+        ->not->toContain('onerror=')
+        ->not->toContain('<iframe');
+});

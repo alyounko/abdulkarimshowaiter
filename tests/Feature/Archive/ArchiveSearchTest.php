@@ -251,6 +251,16 @@ it('serves identical UTF-8 JSON with canonical URLs from /api/search and backwar
     expect((string) $apiResponse->getContent())->toContain('محمية محافظة إب')
         ->and((string) $apiResponse->getContent())->not->toContain('\\u0645')
         ->and($legacyResponse->json())->toBe($apiResponse->json());
+
+    // Search endpoints are stateless JSON APIs: zero Set-Cookie headers and 60s public Cache-Control
+    expect($apiResponse->headers->getCookies())->toBe([])
+        ->and($apiResponse->headers->has('Set-Cookie'))->toBeFalse()
+        ->and((string) $apiResponse->headers->get('Cache-Control'))->toContain('public')
+        ->and((string) $apiResponse->headers->get('Cache-Control'))->toContain('max-age=60')
+        ->and($legacyResponse->headers->getCookies())->toBe([])
+        ->and($legacyResponse->headers->has('Set-Cookie'))->toBeFalse()
+        ->and((string) $legacyResponse->headers->get('Cache-Control'))->toContain('public')
+        ->and((string) $legacyResponse->headers->get('Cache-Control'))->toContain('max-age=60');
 });
 
 it('uses portable LIKE ESCAPE syntax for SQLite and MariaDB 10.6', function (): void {

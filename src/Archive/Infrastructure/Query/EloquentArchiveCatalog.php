@@ -128,7 +128,7 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             ->where('slug', $slug)
             ->first();
 
-        if (! $record instanceof PublicationRecord) {
+        if (! $record instanceof PublicationRecord || $record->slug !== $slug) {
             return null;
         }
 
@@ -208,7 +208,7 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             ->where('slug', $slug)
             ->first();
 
-        if (! $record instanceof ArticleRecord) {
+        if (! $record instanceof ArticleRecord || $record->slug !== $slug) {
             return null;
         }
 
@@ -381,7 +381,7 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             ->where('slug', $slug)
             ->first();
 
-        if (! $record instanceof EditorialEssayRecord) {
+        if (! $record instanceof EditorialEssayRecord || $record->slug !== $slug) {
             return null;
         }
 

@@ -10,9 +10,32 @@ use Src\Archive\Application\Exception\ContentSourceException;
 use Src\Archive\Application\Import\LegacyProseDataset;
 use Src\Archive\Application\Import\LegacyProseRow;
 use Src\Archive\Application\Port\LegacyDatabaseReader;
+use Src\Archive\Domain\Publication\Publication;
+use Src\Archive\Infrastructure\Content\LegacyPublicationExtractor;
 
 final readonly class SqliteLegacyDatabaseReader implements LegacyDatabaseReader
 {
+    public function __construct(
+        private LegacyPublicationExtractor $publicationExtractor = new LegacyPublicationExtractor,
+        private ?string $curatedPublicationsDirectory = null,
+    ) {}
+
+    /**
+     * @return list<Publication>
+     */
+    public function readPublications(string $sqlitePath, ?string $mediaSourceRoot = null): array
+    {
+        $resolvedMediaRoot = $mediaSourceRoot !== null && trim($mediaSourceRoot) !== ''
+            ? $mediaSourceRoot
+            : dirname($sqlitePath);
+
+        return $this->publicationExtractor->extractFromLegacySqlite(
+            sqlitePath: $sqlitePath,
+            legacyMediaRoot: $resolvedMediaRoot,
+            curatedPublicationsDirectory: $this->curatedPublicationsDirectory,
+        );
+    }
+
     public function readProseDataset(string $sqlitePath): LegacyProseDataset
     {
         if (! is_file($sqlitePath)) {

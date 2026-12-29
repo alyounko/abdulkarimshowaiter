@@ -275,9 +275,11 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($catalog->diwans())->toBe([])
         ->and($inner->diwansCalls)->toBe(1);
 
+    // Unknown publication slug misses must NOT be cached to prevent cache flooding
     expect($catalog->publicationBySlug('mahrajan-al-huruf'))->toBeNull()
         ->and($catalog->publicationBySlug('mahrajan-al-huruf'))->toBeNull()
-        ->and($inner->publicationSlugCalls)->toBe(1);
+        ->and($inner->publicationSlugCalls)->toBe(2)
+        ->and($cache->has('archive.s1.v1.publications.slug.'.hash('sha256', 'mahrajan-al-huruf')))->toBeFalse();
 
     expect($catalog->artworks())->toBe([])
         ->and($catalog->artworks())->toBe([])
@@ -326,9 +328,11 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($catalog->editorialEssaysForHub(EditorialEssayHub::Diwans))->toBe([])
         ->and($inner->editorialEssaysForHubCalls)->toBe(1);
 
+    // Unknown editorial essay slug misses must NOT be cached to prevent cache flooding
     expect($catalog->editorialEssayBySlug('taqdimat'))->toBeNull()
         ->and($catalog->editorialEssayBySlug('taqdimat'))->toBeNull()
-        ->and($inner->editorialEssaySlugCalls)->toBe(1);
+        ->and($inner->editorialEssaySlugCalls)->toBe(2)
+        ->and($cache->has('archive.s1.v1.editorial_essays.slug.'.hash('sha256', 'taqdimat')))->toBeFalse();
 
     expect($catalog->homePage()->artworksCount)->toBe(0)
         ->and($catalog->homePage()->artworksCount)->toBe(0)
@@ -530,7 +534,11 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($inner->diwansCalls)->toBe(2)
         ->and($catalog->publicationBySlug('mahrajan-al-huruf')?->title)->toBe('مهرجان الحروف')
         ->and($catalog->publicationBySlug('mahrajan-al-huruf')?->title)->toBe('مهرجان الحروف')
-        ->and($inner->publicationSlugCalls)->toBe(2)
+        ->and($inner->publicationSlugCalls)->toBe(3)
+        ->and($catalog->publicationBySlug('unknown-publication'))->toBeNull()
+        ->and($catalog->publicationBySlug('unknown-publication'))->toBeNull()
+        ->and($inner->publicationSlugCalls)->toBe(5)
+        ->and($cache->has('archive.s1.v2.publications.slug.'.hash('sha256', 'unknown-publication')))->toBeFalse()
         ->and($catalog->artworks())->toHaveCount(1)
         ->and($catalog->artworks()[0]->slug)->toBe('artwork-01')
         ->and($inner->artworksCalls)->toBe(2)
@@ -569,7 +577,11 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
         ->and($inner->editorialEssaysForHubCalls)->toBe(2)
         ->and($catalog->editorialEssayBySlug('taqdimat')?->title)->toBe('تقديمات')
         ->and($catalog->editorialEssayBySlug('taqdimat')?->title)->toBe('تقديمات')
-        ->and($inner->editorialEssaySlugCalls)->toBe(2)
+        ->and($inner->editorialEssaySlugCalls)->toBe(3)
+        ->and($catalog->editorialEssayBySlug('unknown-essay'))->toBeNull()
+        ->and($catalog->editorialEssayBySlug('unknown-essay'))->toBeNull()
+        ->and($inner->editorialEssaySlugCalls)->toBe(5)
+        ->and($cache->has('archive.s1.v2.editorial_essays.slug.'.hash('sha256', 'unknown-essay')))->toBeFalse()
         ->and($catalog->homePage()->artworksCount)->toBe(77)
         ->and($catalog->homePage()->writingsCount)->toBe(35)
         ->and($catalog->homePage()->hubCards)->toHaveCount(1)

@@ -25,7 +25,10 @@ final readonly class ArchiveSearchController
         return response()->json(
             data: $results,
             status: 200,
-            headers: ['Content-Type' => 'application/json; charset=UTF-8'],
+            headers: [
+                'Content-Type' => 'application/json; charset=UTF-8',
+                'Cache-Control' => 'public, max-age=60',
+            ],
             options: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
     }

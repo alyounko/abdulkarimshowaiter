@@ -3,7 +3,7 @@
     $resolvedViewMode = $viewMode ?? null;
     $resolvedViewport = $viewportMeta ?? 'width=device-width, initial-scale=1.0';
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
-    $defaultOgImage = $canonicalBase.'/media/theme/logo.png';
+    $defaultOgImage = $canonicalBase.'/media/archive/author-portrait.png';
 @endphp
 <html lang="ar" dir="rtl"@if ($resolvedViewMode === 'mobile') class="view-mobile"@elseif ($resolvedViewMode === 'desktop') class="view-desktop"@endif>
 <head>

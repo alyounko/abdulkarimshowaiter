@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Src\Archive\Application;
 
+use Src\Archive\Domain\Publication\CoverImage;
 use Src\Archive\Domain\Publication\PublicationType;
 
 final readonly class PublicationView
@@ -72,12 +73,11 @@ final readonly class PublicationView
 
     public function coverFallbackMimeType(): string
     {
-        $extension = strtolower(pathinfo($this->coverPath, PATHINFO_EXTENSION));
-
-        return match ($extension) {
-            'jpg', 'jpeg' => 'image/jpeg',
-            'webp' => 'image/webp',
-            default => 'image/png',
-        };
+        return (new CoverImage(
+            fallbackPath: $this->coverPath,
+            webpPath: $this->coverWebpPath,
+            width: max(1, $this->coverWidth),
+            height: max(1, $this->coverHeight),
+        ))->fallbackMimeType();
     }
 }

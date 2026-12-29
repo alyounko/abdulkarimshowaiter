@@ -40,8 +40,11 @@ final readonly class LegacyPublicationExtractor
     /**
      * @return list<Publication>
      */
-    public function extractFromLegacySqlite(string $sqlitePath, string $legacyMediaRoot): array
-    {
+    public function extractFromLegacySqlite(
+        string $sqlitePath,
+        ?string $legacyMediaRoot = null,
+        ?string $curatedPublicationsDirectory = null,
+    ): array {
         if (! is_file($sqlitePath)) {
             throw new ContentSourceException(sprintf('Legacy SQLite database not found: %s', $sqlitePath));
         }
@@ -53,8 +56,8 @@ final readonly class LegacyPublicationExtractor
         $diwansHtml = $this->fetchHubHtml($pdo, self::DIWANS_POST_ID);
 
         return array_merge(
-            $this->extractFromHubHtml($booksHtml, PublicationType::Book, $legacyMediaRoot),
-            $this->extractFromHubHtml($diwansHtml, PublicationType::Diwan, $legacyMediaRoot),
+            $this->extractFromHubHtml($booksHtml, PublicationType::Book, $legacyMediaRoot, $curatedPublicationsDirectory),
+            $this->extractFromHubHtml($diwansHtml, PublicationType::Diwan, $legacyMediaRoot, $curatedPublicationsDirectory),
         );
     }
 
@@ -101,8 +104,12 @@ final readonly class LegacyPublicationExtractor
     /**
      * @return list<Publication>
      */
-    private function extractFromHubHtml(string $rawHtml, PublicationType $type, string $legacyMediaRoot): array
-    {
+    private function extractFromHubHtml(
+        string $rawHtml,
+        PublicationType $type,
+        ?string $legacyMediaRoot,
+        ?string $curatedPublicationsDirectory,
+    ): array {
         $withoutComments = preg_replace('/<!--.*?-->/s', '', $rawHtml) ?? $rawHtml;
 
         $document = new DOMDocument('1.0', 'UTF-8');
@@ -148,13 +155,23 @@ final readonly class LegacyPublicationExtractor
             $legacyCoverPath = $this->normalizeLegacyRelativePath($rawCoverUrl);
             $slug = $this->resolveSlug($legacyPdfPath);
 
-            [$width, $height] = $this->measureImageDimensions($legacyMediaRoot, $legacyCoverPath);
-            $pdfSizeBytes = $this->measureFileSize($legacyMediaRoot, $legacyPdfPath);
-
             $coverExtension = strtolower(pathinfo($legacyCoverPath, PATHINFO_EXTENSION));
             if ($coverExtension === '') {
                 throw new ContentSourceException(sprintf('Could not determine file extension for cover "%s".', $legacyCoverPath));
             }
+
+            [$width, $height] = $this->measureImageDimensions(
+                $legacyMediaRoot,
+                $legacyCoverPath,
+                $curatedPublicationsDirectory,
+                sprintf('%s-cover.%s', $slug, $coverExtension),
+            );
+            $pdfSizeBytes = $this->measureFileSize(
+                $legacyMediaRoot,
+                $legacyPdfPath,
+                $curatedPublicationsDirectory,
+                sprintf('%s.pdf', $slug),
+            );
 
             $publications[] = new Publication(
                 slug: $slug,
@@ -262,13 +279,19 @@ final readonly class LegacyPublicationExtractor
     /**
      * @return array{0: int, 1: int}
      */
-    private function measureImageDimensions(string $legacyMediaRoot, string $relativePath): array
-    {
-        $fullPath = rtrim($legacyMediaRoot, '/\\').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
-
-        if (! is_file($fullPath)) {
-            throw new ContentSourceException(sprintf('Legacy cover image file not found: %s', $fullPath));
-        }
+    private function measureImageDimensions(
+        ?string $legacyMediaRoot,
+        string $relativePath,
+        ?string $curatedPublicationsDirectory,
+        string $curatedFilename,
+    ): array {
+        $fullPath = $this->resolveExistingAssetPath(
+            $legacyMediaRoot,
+            $relativePath,
+            $curatedPublicationsDirectory,
+            $curatedFilename,
+            'Legacy cover image',
+        );
 
         $size = getimagesize($fullPath);
         if (! is_array($size) || $size[0] <= 0 || $size[1] <= 0) {
@@ -278,13 +301,19 @@ final readonly class LegacyPublicationExtractor
         return [(int) $size[0], (int) $size[1]];
     }
 
-    private function measureFileSize(string $legacyMediaRoot, string $relativePath): int
-    {
-        $fullPath = rtrim($legacyMediaRoot, '/\\').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
-
-        if (! is_file($fullPath)) {
-            throw new ContentSourceException(sprintf('Legacy PDF file not found: %s', $fullPath));
-        }
+    private function measureFileSize(
+        ?string $legacyMediaRoot,
+        string $relativePath,
+        ?string $curatedPublicationsDirectory,
+        string $curatedFilename,
+    ): int {
+        $fullPath = $this->resolveExistingAssetPath(
+            $legacyMediaRoot,
+            $relativePath,
+            $curatedPublicationsDirectory,
+            $curatedFilename,
+            'Legacy PDF',
+        );
 
         $bytes = filesize($fullPath);
         if ($bytes === false || $bytes <= 0) {
@@ -292,5 +321,30 @@ final readonly class LegacyPublicationExtractor
         }
 
         return $bytes;
+    }
+
+    private function resolveExistingAssetPath(
+        ?string $legacyMediaRoot,
+        string $relativePath,
+        ?string $curatedPublicationsDirectory,
+        string $curatedFilename,
+        string $label,
+    ): string {
+        $primaryPath = null;
+        if ($legacyMediaRoot !== null && trim($legacyMediaRoot) !== '') {
+            $primaryPath = rtrim($legacyMediaRoot, '/\\').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+            if (is_file($primaryPath)) {
+                return $primaryPath;
+            }
+        }
+
+        if ($curatedPublicationsDirectory !== null && trim($curatedPublicationsDirectory) !== '') {
+            $fallbackPath = rtrim($curatedPublicationsDirectory, '/\\').DIRECTORY_SEPARATOR.$curatedFilename;
+            if (is_file($fallbackPath)) {
+                return $fallbackPath;
+            }
+        }
+
+        throw new ContentSourceException(sprintf('%s file not found: %s', $label, $primaryPath ?? $relativePath));
     }
 }

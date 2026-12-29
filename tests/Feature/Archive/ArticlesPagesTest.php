@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
+use Src\Archive\Infrastructure\Query\EloquentArchiveCatalog;
 
 it('renders /articles with all 30 canonical Arabic titles in 1..30 order linking to /articles/{slug}', function (): void {
     $this->artisan('archive:sync')->assertSuccessful();
@@ -174,4 +177,30 @@ it('returns 404 for unknown article slugs and serves cached article reads until 
     $this->get('/articles/yahya-ahmed-al-shuaibi')
         ->assertOk()
         ->assertSee('عنوان معدّل خارج الكاش', false);
+});
+
+it('rejects mixed-case slugs on canonical article, essay, poetry letter, and publication routes', function (): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+
+    $mixedCases = [
+        ['/articles/Gaza-Events', 'archive.articles.show'],
+        ['/essays/Taqdimat', 'archive.essays.show'],
+        ['/poems/Alif', 'archive.poems.show'],
+        ['/publications/Mahrajan-Al-Huruf/read', 'archive.publications.read'],
+        ['/publications/Mahrajan-Al-Huruf/download', 'archive.publications.download'],
+    ];
+
+    foreach ($mixedCases as [$mixedCaseUrl, $canonicalRouteName]) {
+        expect($this->get($mixedCaseUrl)->status())->not->toBe(200);
+
+        $matchedRoute = Route::getRoutes()
+            ->match(Request::create($mixedCaseUrl, 'GET'));
+        expect($matchedRoute->getName())->not->toBe($canonicalRouteName);
+    }
+
+    $catalog = app(EloquentArchiveCatalog::class);
+    expect($catalog->articleBySlug('Gaza-Events'))->toBeNull()
+        ->and($catalog->editorialEssayBySlug('Taqdimat'))->toBeNull()
+        ->and($catalog->poetryLetterBySlug('Alif'))->toBeNull()
+        ->and($catalog->publicationBySlug('Mahrajan-Al-Huruf'))->toBeNull();
 });

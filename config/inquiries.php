@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     /*
     |--------------------------------------------------------------------------
-    | Owner Notification Email
+    | Site Administration Notification Email
     |--------------------------------------------------------------------------
     |
     | When configured, every saved Inquiry triggers a best-effort synchronous

@@ -6,11 +6,12 @@ namespace Src\Archive\Infrastructure\Http\Controller;
 
 use Illuminate\Contracts\View\View;
 use Src\Archive\Application\ArchiveCatalog;
+use Src\Archive\Application\Seo\StructuredDataBuilder;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
 
 final readonly class LiteratureHubController
 {
-    public function __invoke(ArchiveCatalog $catalog): View
+    public function __invoke(ArchiveCatalog $catalog, StructuredDataBuilder $structuredData): View
     {
         $sections = [
             [
@@ -46,6 +47,7 @@ final readonly class LiteratureHubController
         return view('pages.literature', [
             'sections' => $sections,
             'essays' => $catalog->editorialEssaysForHub(EditorialEssayHub::Literature),
+            'structuredData' => $structuredData->literatureHub(),
         ]);
     }
 }

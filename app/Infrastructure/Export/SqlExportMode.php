@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Src\Archive\Infrastructure\Export;
+namespace App\Infrastructure\Export;
 
 enum SqlExportMode: string
 {

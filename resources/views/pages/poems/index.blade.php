@@ -10,6 +10,10 @@
 @section('og_title', 'مختارات من الشعر العربي - د. عبد الكريم الشويطر')
 @section('og_description', 'مختارات من الشعر العربي كما انتقاها د. عبد الكريم الشويطر.')
 
+@push('structured_data')
+    @include('partials.structured-data', ['schemas' => $structuredData ?? []])
+@endpush
+
 @section('content')
 <div class="poems-hero text-center py-5 mb-4">
     <div class="container py-4">
