@@ -13,23 +13,36 @@ function initScrollReveal() {
         return;
     }
 
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    const reveal = (el) => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+    };
+
     const observer = new IntersectionObserver(
         (entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
+                    reveal(entry.target);
                     observer.unobserve(entry.target);
                 }
             });
         },
-        { threshold: 0.08 },
+        { rootMargin: '200px 0px', threshold: 0.01 },
     );
 
+    const preloadBoundary = window.innerHeight + 200;
     cards.forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        if (rect.top <= preloadBoundary) {
+            return;
+        }
         card.style.opacity = '0';
         card.style.transform = 'translateY(20px)';
-        card.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
+        card.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
         observer.observe(card);
     });
 }
@@ -162,12 +175,23 @@ function initViewSwitcher() {
         fab.classList.remove('active');
     };
 
+    const urlParam = new URLSearchParams(window.location.search).get('view');
+    if (urlParam === 'natural') {
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch {
+            // Ignore storage restrictions
+        }
+    } else if (urlParam === 'mobile' || urlParam === 'desktop') {
+        try {
+            localStorage.setItem(STORAGE_KEY, urlParam);
+        } catch {
+            // Ignore storage restrictions
+        }
+    }
+
     const currentView = getCurrentView() || naturalView();
     setActiveOption(currentView);
-
-    if (!localStorage.getItem(STORAGE_KEY)) {
-        localStorage.setItem(STORAGE_KEY, naturalView());
-    }
 
     fab.addEventListener('click', () => {
         if (panel.classList.contains('show')) {
@@ -199,12 +223,21 @@ function initViewSwitcher() {
             if (!view) {
                 return;
             }
-            localStorage.setItem(STORAGE_KEY, view);
             closePanel();
 
             if (view !== naturalView()) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, view);
+                } catch {
+                    // Ignore storage restrictions
+                }
                 window.location.href = buildUrl(view);
             } else {
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                } catch {
+                    // Ignore storage restrictions
+                }
                 window.location.href = buildUrl('natural');
             }
         });

@@ -219,13 +219,32 @@ function initQuoteCarousel() {
             s.classList.toggle('active', i === index);
         });
         dots.forEach((d, i) => {
-            d.classList.toggle('active', i === index);
+            const isActive = i === index;
+            d.classList.toggle('active', isActive);
+            d.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
         if (quoteProgressBar) {
             const pct = ((index + 1) / totalQuotes) * 100;
             quoteProgressBar.style.setProperty('--progress', `${pct}%`);
         }
     };
+
+    dots.forEach((dot, i) => {
+        dot.addEventListener('click', () => {
+            setActiveQuote(i);
+            const wrapperH = quoteWrapper.offsetHeight;
+            const viewH = window.innerHeight;
+            const scrollable = wrapperH - viewH;
+            if (scrollable > 0) {
+                const wrapperTop = quoteWrapper.getBoundingClientRect().top + window.scrollY;
+                const targetProgress = (i + 0.5) / totalQuotes;
+                window.scrollTo({
+                    top: wrapperTop + scrollable * targetProgress,
+                    behavior: 'smooth',
+                });
+            }
+        });
+    });
 
     const onQuoteScroll = () => {
         const rect = quoteWrapper.getBoundingClientRect();

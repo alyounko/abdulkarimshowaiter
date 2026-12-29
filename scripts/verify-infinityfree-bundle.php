@@ -152,6 +152,10 @@ function shouldSkipPath(string $relativePath, bool $isDir, bool $excludeDevVendo
         return true;
     }
 
+    if (in_array($relativePath, ['database/database.sqlite', 'database/database.sqlite-shm', 'database/database.sqlite-wal'], true)) {
+        return true;
+    }
+
     foreach (array_keys($devVendorPaths) as $devPath) {
         if ($relativePath === $devPath || str_starts_with($relativePath, $devPath.'/')) {
             return true;
@@ -214,6 +218,11 @@ function checkCacheHygiene(string $rootDir, array &$violations): void
     $cachedConfig = $rootDir.DIRECTORY_SEPARATOR.'bootstrap'.DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'config.php';
     if (is_file($cachedConfig)) {
         $violations[] = 'Cached bootstrap/cache/config.php must not be deployed (run php artisan optimize:clear).';
+    }
+
+    $viteHotFile = $rootDir.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'hot';
+    if (is_file($viteHotFile)) {
+        $violations[] = 'Vite dev-server file public/hot must not be deployed (remove it and run npm run build).';
     }
 
     $viewsDir = $rootDir.DIRECTORY_SEPARATOR.'storage'.DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'views';

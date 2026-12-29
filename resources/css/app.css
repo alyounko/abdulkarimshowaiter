@@ -1271,8 +1271,10 @@ footer p {
     position: relative;
 }
 .quote-dot {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: none;
     border-radius: 50%;
     background: rgba(255,255,255,0.3);
     cursor: pointer;
@@ -1775,9 +1777,13 @@ html.view-mobile .view-panel {
 /* =====================================================
    VIEW DESKTOP — Forces desktop layout on phone
    ===================================================== */
+html.view-desktop {
+    overflow-x: auto;
+}
 html.view-desktop body {
     min-width: 1100px;
-    overflow-x: auto;
+    width: max(100%, 1100px);
+    overflow-x: visible;
 }
 html.view-desktop .container {
     max-width: 1140px;

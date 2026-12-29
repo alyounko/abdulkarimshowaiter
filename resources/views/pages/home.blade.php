@@ -156,9 +156,9 @@
                             </blockquote>
                         @endforeach
                     </div>
-                    <div class="quote-dots" id="quoteDots">
+                    <div class="quote-dots" id="quoteDots" role="tablist" aria-label="المقولات">
                         @foreach ($curatedQuotes as $index => $quote)
-                            <span class="quote-dot{{ $index === 0 ? ' active' : '' }}" data-index="{{ $index }}"></span>
+                            <button type="button" class="quote-dot{{ $index === 0 ? ' active' : '' }}" data-index="{{ $index }}" aria-label="المقولة {{ $index + 1 }}" aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"></button>
                         @endforeach
                     </div>
                     <div class="quote-progress-bar" id="quoteProgressBar"></div>

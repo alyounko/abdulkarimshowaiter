@@ -48,6 +48,12 @@
             <span class="toolbar-divider"></span>
             <span class="toolbar-title">{{ $publication->title }}</span>
         </div>
+        <div class="toolbar-left">
+            <a href="{{ $publication->downloadPath() }}" class="btn-toolbar-action" download="{{ $publication->downloadFilename() }}" aria-label="تنزيل {{ $publication->title }}">
+                <i class="fas fa-download"></i>
+                <span class="toolbar-label">تنزيل</span>
+            </a>
+        </div>
     </div>
 
     <div class="reader-loading" id="loading">

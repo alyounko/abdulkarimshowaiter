@@ -18,11 +18,12 @@
             // Ignore storage restrictions
         }
         const natural = window.innerWidth <= 768 ? 'mobile' : 'desktop';
-        const view = saved || natural;
-        if (view === 'mobile') {
-            root.classList.add('view-mobile');
-        } else if (view === 'desktop') {
-            root.classList.add('view-desktop');
+        if (saved && saved !== natural) {
+            if (saved === 'mobile') {
+                root.classList.add('view-mobile');
+            } else if (saved === 'desktop') {
+                root.classList.add('view-desktop');
+            }
         }
     }
 

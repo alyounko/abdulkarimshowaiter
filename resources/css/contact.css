@@ -56,6 +56,14 @@
     box-shadow: none;
     font-size: 1rem;
 }
+.contact-card .form-control.is-invalid {
+    padding-left: calc(1.5em + 1.5rem);
+    background-position: left 0.85rem center;
+}
+.contact-card textarea.form-control.is-invalid {
+    padding-left: calc(1.5em + 1.5rem);
+    background-position: top 1rem left 0.85rem;
+}
 .contact-card .form-label {
     font-weight: 700;
     color: #2b2520;

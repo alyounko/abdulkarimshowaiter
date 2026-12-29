@@ -283,6 +283,21 @@ describe('InfinityFree pre-upload bundle verifier', function (): void {
         'compiled Blade view' => ['storage/framework/views/abcdef123456.php', "<?php echo 'compiled';\n"],
     ]);
 
+    it('fails when Vite dev-server file public/hot exists in the staged bundle', function (): void {
+        $dir = createStagedBundleFixture();
+
+        try {
+            File::put($dir.'/public/hot', "http://127.0.0.1:5173\n");
+
+            $result = runBundleVerifier($dir);
+
+            expect($result['exitCode'])->not->toBe(0);
+            expect($result['output'])->toContain('public/hot');
+        } finally {
+            File::deleteDirectory($dir);
+        }
+    });
+
     it('fails when forbidden stray or non-live files exist in the staged bundle', function (string $relativePath): void {
         $dir = createStagedBundleFixture();
 

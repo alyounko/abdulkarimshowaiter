@@ -115,17 +115,9 @@ body {
 
 @media (max-width: 768px) {
     .reader-toolbar {
-        flex-wrap: wrap;
-        height: auto;
-        padding: 0.5rem;
+        height: 56px;
+        padding: 0 0.75rem;
         gap: 0.4rem;
-    }
-
-    .toolbar-right,
-    .toolbar-center,
-    .toolbar-left {
-        width: 100%;
-        justify-content: center;
     }
 
     .toolbar-title {
@@ -137,23 +129,15 @@ body {
     }
 
     .reader-container {
-        top: 80px;
+        top: 56px;
     }
 }
 
 /* Forced mobile view (view switcher) — media queries don't fire here */
 html.view-mobile .reader-toolbar {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 0.5rem;
+    height: 56px;
+    padding: 0 0.75rem;
     gap: 0.4rem;
-}
-
-html.view-mobile .toolbar-right,
-html.view-mobile .toolbar-center,
-html.view-mobile .toolbar-left {
-    width: 100%;
-    justify-content: center;
 }
 
 html.view-mobile .toolbar-title {
@@ -165,10 +149,11 @@ html.view-mobile .toolbar-divider {
 }
 
 html.view-mobile .reader-container {
-    top: 80px;
-    width: 414px;
-    max-width: 100vw;
-    margin: 0 auto;
+    top: 56px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(414px, 100vw);
 }
 
 html.view-mobile .reader-container iframe {
@@ -178,5 +163,5 @@ html.view-mobile .reader-container iframe {
 
 html.view-mobile .reader-loading,
 html.view-mobile .reader-fallback {
-    top: 80px;
+    top: 56px;
 }

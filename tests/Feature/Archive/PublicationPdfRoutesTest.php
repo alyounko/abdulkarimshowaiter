@@ -96,6 +96,7 @@ it('renders the in-browser PDF reader for all 8 live Publications with type-deri
             ->assertSee('<title>قراءة - '.$item['title'].'</title>', false)
             ->assertSee('<span class="toolbar-title">'.$item['title'].'</span>', false)
             ->assertSee('href="'.$item['back_url'].'" class="btn-toolbar-action"', false)
+            ->assertSee('href="'.$expectedDownloadUrl.'" class="btn-toolbar-action"', false)
             ->assertSee('<iframe src="'.$expectedPdfUrl.'" id="pdfFrame"', false)
             ->assertSee('href="'.$expectedDownloadUrl.'"', false)
             ->assertSee('href="'.$expectedPdfUrl.'"', false)
