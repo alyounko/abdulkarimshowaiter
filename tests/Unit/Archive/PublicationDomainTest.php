@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Src\Archive\Application\PublicationView;
 use Src\Archive\Domain\Publication\CoverImage;
 use Src\Archive\Domain\Publication\Publication;
 use Src\Archive\Domain\Publication\PublicationType;
@@ -174,4 +175,45 @@ it('rejects invalid Publication invariants', function (): void {
         legacyPdfPath: null,
         sortOrder: -1,
     ))->toThrow(InvalidArgumentException::class);
+});
+
+it('derives back navigation targets and sanitized download filenames on PublicationView', function (): void {
+    $book = new PublicationView(
+        slug: 'mahrajan-al-huruf',
+        type: PublicationType::Book,
+        title: 'مهرجان   الحروف: "نسخة" / أولى',
+        coverPath: '/media/publications/mahrajan-al-huruf-cover.png',
+        coverWebpPath: '/media/publications/mahrajan-al-huruf-cover.webp',
+        coverWidth: 752,
+        coverHeight: 1080,
+        isLandscapeCover: false,
+        pdfPath: '/media/publications/mahrajan-al-huruf.pdf',
+        pdfSizeBytes: 1762864,
+        legacyPdfPath: null,
+        sortOrder: 1,
+    );
+
+    $diwan = new PublicationView(
+        slug: 'hilal-al-ghurbah',
+        type: PublicationType::Diwan,
+        title: '!!!',
+        coverPath: '/media/publications/hilal-al-ghurbah-cover.png',
+        coverWebpPath: '/media/publications/hilal-al-ghurbah-cover.webp',
+        coverWidth: 752,
+        coverHeight: 1080,
+        isLandscapeCover: false,
+        pdfPath: '/media/publications/hilal-al-ghurbah.pdf',
+        pdfSizeBytes: 2360579,
+        legacyPdfPath: null,
+        sortOrder: 1,
+    );
+
+    expect($book->backPath())->toBe('/books')
+        ->and($book->backAriaLabel())->toBe('العودة للكتب')
+        ->and($book->asciiDownloadFilename())->toBe('mahrajan-al-huruf.pdf')
+        ->and($book->downloadFilename())->toBe('مهرجان الحروف نسخة أولى.pdf')
+        ->and($diwan->backPath())->toBe('/diwans')
+        ->and($diwan->backAriaLabel())->toBe('العودة للدواوين')
+        ->and($diwan->asciiDownloadFilename())->toBe('hilal-al-ghurbah.pdf')
+        ->and($diwan->downloadFilename())->toBe('hilal-al-ghurbah.pdf');
 });
