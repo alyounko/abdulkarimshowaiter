@@ -1,7 +1,9 @@
 /**
  * Shared client-side utilities ported from legacy main.js, lazy-load.js,
- * and view-switcher.js for every public page.
+ * search.js, and view-switcher.js for every public page.
  */
+
+import { initGlobalSearch } from './search.js';
 
 function initScrollReveal() {
     const cards = document.querySelectorAll(
@@ -215,4 +217,5 @@ document.addEventListener('DOMContentLoaded', () => {
     highlightActiveDropdownItem();
     initBgLazyLoad();
     initViewSwitcher();
+    initGlobalSearch();
 });

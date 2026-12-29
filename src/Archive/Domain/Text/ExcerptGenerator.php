@@ -23,6 +23,8 @@ final class ExcerptGenerator
             $slice = mb_substr($slice, 0, $lastSpace, 'UTF-8');
         }
 
-        return rtrim($slice, " \t\n\r\0\x0B،.,؛:").'...';
+        $trimmed = preg_replace('/[\s،.,؛:]+$/u', '', $slice) ?? $slice;
+
+        return $trimmed.'...';
     }
 }
