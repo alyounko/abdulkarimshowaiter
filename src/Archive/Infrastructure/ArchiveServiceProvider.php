@@ -21,6 +21,7 @@ use Src\Archive\Infrastructure\Console\ArchiveSyncCommand;
 use Src\Archive\Infrastructure\Content\FilesystemContentFilesWriter;
 use Src\Archive\Infrastructure\Content\FrontmatterParser;
 use Src\Archive\Infrastructure\Content\YamlContentSourceReader;
+use Src\Archive\Infrastructure\Http\PublicationPdfFileResolver;
 use Src\Archive\Infrastructure\Import\SqliteLegacyDatabaseReader;
 use Src\Archive\Infrastructure\Persistence\EloquentArchiveContentWriter;
 use Src\Archive\Infrastructure\Query\CachedArchiveCatalog;
@@ -47,6 +48,13 @@ final class ArchiveServiceProvider extends ServiceProvider
 
         $this->app->singleton(FilesystemContentFilesWriter::class, static function (): FilesystemContentFilesWriter {
             return new FilesystemContentFilesWriter(base_path('content/profile.yaml'));
+        });
+
+        $this->app->singleton(PublicationPdfFileResolver::class, static function (): PublicationPdfFileResolver {
+            return new PublicationPdfFileResolver(
+                publicRoot: public_path(),
+                publicationsDirectory: public_path('media/publications'),
+            );
         });
 
         $this->app->bind(ContentSourceReader::class, YamlContentSourceReader::class);
