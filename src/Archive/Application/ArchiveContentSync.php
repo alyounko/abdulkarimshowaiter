@@ -23,12 +23,9 @@ final readonly class ArchiveContentSync
             ? $directory
             : $this->defaultContentDirectory;
 
-        $bundle = $this->reader->readProfileContent($resolvedDirectory);
+        $bundle = $this->reader->readArchiveContent($resolvedDirectory);
 
-        $this->writer->upsertProfileContent(
-            $bundle->authorProfile,
-            $bundle->privacyPolicy,
-        );
+        $this->writer->upsertArchiveContent($bundle);
 
         $this->cacheInvalidator->invalidate();
 
@@ -36,6 +33,9 @@ final readonly class ArchiveContentSync
             authorProfileSynced: true,
             privacyPolicySynced: true,
             sourceDirectory: $resolvedDirectory,
+            articlesSynced: $bundle->articles !== null ? count($bundle->articles) : 0,
+            editorialEssaysSynced: $bundle->editorialEssays !== null ? count($bundle->editorialEssays) : 0,
+            poetryLettersSynced: $bundle->poetryLetters !== null ? count($bundle->poetryLetters) : 0,
         );
     }
 }

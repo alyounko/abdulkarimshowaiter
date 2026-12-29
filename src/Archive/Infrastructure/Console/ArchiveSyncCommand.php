@@ -28,7 +28,10 @@ final class ArchiveSyncCommand extends Command
         }
 
         $this->components->info(sprintf(
-            'Synced Author Profile and Privacy Policy from %s and invalidated archive cache.',
+            'Synced Author Profile, Privacy Policy, %d Articles, %d Editorial Essays, and %d Poetry Letters from %s and invalidated archive cache.',
+            $report->articlesSynced,
+            $report->editorialEssaysSynced,
+            $report->poetryLettersSynced,
             $report->sourceDirectory,
         ));
 

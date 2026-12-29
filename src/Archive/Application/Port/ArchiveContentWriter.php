@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Src\Archive\Application\Port;
 
-use Src\Archive\Domain\AuthorProfile\AuthorProfile;
-use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
+use Src\Archive\Application\ArchiveContentBundle;
 
 interface ArchiveContentWriter
 {
-    public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void;
+    public function upsertArchiveContent(ArchiveContentBundle $bundle): void;
 }

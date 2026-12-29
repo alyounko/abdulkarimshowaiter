@@ -10,5 +10,8 @@ final readonly class ContentSyncReport
         public bool $authorProfileSynced,
         public bool $privacyPolicySynced,
         public string $sourceDirectory,
+        public int $articlesSynced = 0,
+        public int $editorialEssaysSynced = 0,
+        public int $poetryLettersSynced = 0,
     ) {}
 }
