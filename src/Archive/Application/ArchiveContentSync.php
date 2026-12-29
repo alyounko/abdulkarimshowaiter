@@ -7,6 +7,7 @@ namespace Src\Archive\Application;
 use Src\Archive\Application\Port\ArchiveCacheInvalidator;
 use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Application\Port\ContentSourceReader;
+use Src\Archive\Domain\Gallery\GalleryCollection;
 
 final readonly class ArchiveContentSync
 {
@@ -23,12 +24,23 @@ final readonly class ArchiveContentSync
             ? $directory
             : $this->defaultContentDirectory;
 
+        // Read and validate every source file before mutating persistence or cache.
         $bundle = $this->reader->readProfileContent($resolvedDirectory);
+        $artworks = $this->reader->readGalleryItems($resolvedDirectory, GalleryCollection::Artwork);
+        $aiPortraits = $this->reader->readGalleryItems($resolvedDirectory, GalleryCollection::AiPortrait);
 
         $this->writer->upsertProfileContent(
             $bundle->authorProfile,
             $bundle->privacyPolicy,
         );
+
+        if ($artworks !== null) {
+            $this->writer->replaceGalleryCollection(GalleryCollection::Artwork, $artworks);
+        }
+
+        if ($aiPortraits !== null) {
+            $this->writer->replaceGalleryCollection(GalleryCollection::AiPortrait, $aiPortraits);
+        }
 
         $this->cacheInvalidator->invalidate();
 
@@ -36,6 +48,8 @@ final readonly class ArchiveContentSync
             authorProfileSynced: true,
             privacyPolicySynced: true,
             sourceDirectory: $resolvedDirectory,
+            artworksSynced: $artworks !== null ? count($artworks) : 0,
+            aiPortraitsSynced: $aiPortraits !== null ? count($aiPortraits) : 0,
         );
     }
 }

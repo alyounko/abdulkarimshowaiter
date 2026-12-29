@@ -9,8 +9,11 @@ use Src\Archive\Application\Port\ArchiveContentWriter;
 use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
+use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 use Src\Archive\Infrastructure\Persistence\Model\AuthorProfileRecord;
+use Src\Archive\Infrastructure\Persistence\Model\GalleryItemRecord;
 use Src\Archive\Infrastructure\Persistence\Model\PrivacyPolicyRecord;
 
 final readonly class EloquentArchiveContentWriter implements ArchiveContentWriter
@@ -55,6 +58,40 @@ final readonly class EloquentArchiveContentWriter implements ArchiveContentWrite
                     'plain_text' => $privacyPolicy->plainText,
                 ],
             );
+        });
+    }
+
+    /**
+     * @param  list<GalleryItem>  $items
+     */
+    public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+    {
+        DB::transaction(static function () use ($collection, $items): void {
+            $syncedSlugs = [];
+
+            foreach ($items as $item) {
+                $syncedSlugs[] = $item->slug;
+
+                GalleryItemRecord::query()->updateOrCreate(
+                    ['slug' => $item->slug],
+                    [
+                        'collection' => $collection->value,
+                        'label' => $item->label,
+                        'image_path' => $item->imagePath,
+                        'webp_path' => $item->webpPath,
+                        'sort_order' => $item->sortOrder,
+                    ],
+                );
+            }
+
+            $pruneQuery = GalleryItemRecord::query()
+                ->where('collection', $collection->value);
+
+            if ($syncedSlugs !== []) {
+                $pruneQuery->whereNotIn('slug', $syncedSlugs);
+            }
+
+            $pruneQuery->delete();
         });
     }
 }

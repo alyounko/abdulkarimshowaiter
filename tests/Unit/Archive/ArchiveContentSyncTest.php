@@ -12,6 +12,8 @@ use Src\Archive\Domain\AuthorProfile\AuthorProfile;
 use Src\Archive\Domain\AuthorProfile\CareerStat;
 use Src\Archive\Domain\AuthorProfile\CuratedQuote;
 use Src\Archive\Domain\AuthorProfile\PortraitImage;
+use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 
 function makeSampleProfileBundle(): ProfileContentBundle
@@ -43,17 +45,41 @@ function makeSampleProfileBundle(): ProfileContentBundle
     return new ProfileContentBundle($author, $policy);
 }
 
-it('reads profile content, upserts it, and invalidates the catalog cache', function (): void {
+it('reads profile and gallery content, upserts them, and invalidates the catalog cache', function (): void {
     $bundle = makeSampleProfileBundle();
+    $sampleArtwork = new GalleryItem(
+        collection: GalleryCollection::Artwork,
+        slug: 'artwork-01',
+        label: 'لوحة 1',
+        imagePath: '/media/artworks/artwork-01.png',
+        webpPath: '/media/artworks/artwork-01.webp',
+        sortOrder: 1,
+    );
+    $samplePortrait = new GalleryItem(
+        collection: GalleryCollection::AiPortrait,
+        slug: 'portrait-01',
+        label: 'بورتريه 1',
+        imagePath: '/media/ai-portraits/portrait-01.png',
+        webpPath: '/media/ai-portraits/portrait-01.webp',
+        sortOrder: 1,
+    );
+
     $readDirectories = [];
     $written = [];
+    $writtenGalleries = [];
     $invalidations = 0;
 
-    $reader = new class($bundle, $readDirectories) implements ContentSourceReader
+    $reader = new class($bundle, [$sampleArtwork], [$samplePortrait], $readDirectories) implements ContentSourceReader
     {
-        /** @param list<string> $readDirectories */
+        /**
+         * @param  list<GalleryItem>  $artworks
+         * @param  list<GalleryItem>  $portraits
+         * @param  list<string>  $readDirectories
+         */
         public function __construct(
             private readonly ProfileContentBundle $bundle,
+            private readonly array $artworks,
+            private readonly array $portraits,
             public array &$readDirectories,
         ) {}
 
@@ -63,16 +89,35 @@ it('reads profile content, upserts it, and invalidates the catalog cache', funct
 
             return $this->bundle;
         }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return match ($collection) {
+                GalleryCollection::Artwork => $this->artworks,
+                GalleryCollection::AiPortrait => $this->portraits,
+            };
+        }
     };
 
-    $writer = new class($written) implements ArchiveContentWriter
+    $writer = new class($written, $writtenGalleries) implements ArchiveContentWriter
     {
-        /** @param list<array{author: AuthorProfile, policy: PrivacyPolicy}> $written */
-        public function __construct(public array &$written) {}
+        /**
+         * @param  list<array{author: AuthorProfile, policy: PrivacyPolicy}>  $written
+         * @param  array<string, list<GalleryItem>>  $writtenGalleries
+         */
+        public function __construct(
+            public array &$written,
+            public array &$writtenGalleries,
+        ) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
         {
             $this->written[] = ['author' => $authorProfile, 'policy' => $privacyPolicy];
+        }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
+        {
+            $this->writtenGalleries[$collection->value] = $items;
         }
     };
 
@@ -92,11 +137,15 @@ it('reads profile content, upserts it, and invalidates the catalog cache', funct
 
     expect($report->authorProfileSynced)->toBeTrue()
         ->and($report->privacyPolicySynced)->toBeTrue()
+        ->and($report->artworksSynced)->toBe(1)
+        ->and($report->aiPortraitsSynced)->toBe(1)
         ->and($report->sourceDirectory)->toBe('/archive/content')
         ->and($readDirectories)->toBe(['/archive/content'])
         ->and($written)->toHaveCount(1)
         ->and($written[0]['author']->fullName)->toBe('د. عبد الكريم عبد الله الشويطر')
         ->and($written[0]['policy']->title)->toBe('سياسة الخصوصية')
+        ->and($writtenGalleries['artwork'])->toHaveCount(1)
+        ->and($writtenGalleries['ai_portrait'])->toHaveCount(1)
         ->and($invalidations)->toBe(1);
 });
 
@@ -118,11 +167,18 @@ it('accepts an explicit directory override when syncing', function (): void {
 
             return $this->bundle;
         }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            return null;
+        }
     };
 
     $writer = new class implements ArchiveContentWriter
     {
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void {}
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void {}
     };
 
     $invalidator = new class implements ArchiveCacheInvalidator
@@ -135,10 +191,12 @@ it('accepts an explicit directory override when syncing', function (): void {
     $report = $sync->sync('/custom/content');
 
     expect($report->sourceDirectory)->toBe('/custom/content')
+        ->and($report->artworksSynced)->toBe(0)
+        ->and($report->aiPortraitsSynced)->toBe(0)
         ->and($readDirectories)->toBe(['/custom/content']);
 });
 
-it('does not write or invalidate cache when reading content fails', function (): void {
+it('does not write or invalidate cache when reading any content source fails', function (): void {
     $writes = 0;
     $invalidations = 0;
 
@@ -146,7 +204,12 @@ it('does not write or invalidate cache when reading content fails', function ():
     {
         public function readProfileContent(string $directory): ProfileContentBundle
         {
-            throw new ContentSourceException('Missing profile.yaml');
+            return makeSampleProfileBundle();
+        }
+
+        public function readGalleryItems(string $directory, GalleryCollection $collection): ?array
+        {
+            throw new ContentSourceException('Invalid artworks.yaml');
         }
     };
 
@@ -155,6 +218,11 @@ it('does not write or invalidate cache when reading content fails', function ():
         public function __construct(public int &$writes) {}
 
         public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void
+        {
+            $this->writes++;
+        }
+
+        public function replaceGalleryCollection(GalleryCollection $collection, array $items): void
         {
             $this->writes++;
         }
@@ -172,7 +240,7 @@ it('does not write or invalidate cache when reading content fails', function ():
 
     $sync = new ArchiveContentSync($reader, $writer, $invalidator, '/archive/content');
 
-    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Missing profile.yaml');
+    expect(fn () => $sync->sync())->toThrow(ContentSourceException::class, 'Invalid artworks.yaml');
     expect($writes)->toBe(0)
         ->and($invalidations)->toBe(0);
 });

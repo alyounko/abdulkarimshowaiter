@@ -5,9 +5,16 @@ declare(strict_types=1);
 namespace Src\Archive\Application\Port;
 
 use Src\Archive\Domain\AuthorProfile\AuthorProfile;
+use Src\Archive\Domain\Gallery\GalleryCollection;
+use Src\Archive\Domain\Gallery\GalleryItem;
 use Src\Archive\Domain\PrivacyPolicy\PrivacyPolicy;
 
 interface ArchiveContentWriter
 {
     public function upsertProfileContent(AuthorProfile $authorProfile, PrivacyPolicy $privacyPolicy): void;
+
+    /**
+     * @param  list<GalleryItem>  $items
+     */
+    public function replaceGalleryCollection(GalleryCollection $collection, array $items): void;
 }
