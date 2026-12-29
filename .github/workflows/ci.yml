@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality Gate (Pint, PHPStan, Pest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, pdo_mysql, fileinfo, xml, dom, curl, intl, openssl, tokenizer, ctype, gd
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install Node dependencies and build Vite assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare environment file
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Run quality checks
+        run: composer check
+
+  deploy-gate:
+    name: InfinityFree Deploy Bundle Gate (--no-dev)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4 (InfinityFree extension profile)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, fileinfo, xml, dom, curl, intl, openssl, tokenizer, ctype, gd
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build production Vite assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install production Composer dependencies with 900 KB classmap guard
+        run: |
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+          CLASSMAP_SIZE=$(stat -c%s vendor/composer/autoload_classmap.php 2>/dev/null || echo 0)
+          STATIC_SIZE=$(stat -c%s vendor/composer/autoload_static.php 2>/dev/null || echo 0)
+          if [ "$CLASSMAP_SIZE" -gt 900000 ] || [ "$STATIC_SIZE" -gt 900000 ]; then
+            echo "Optimized autoloader exceeded 900 KB (classmap=${CLASSMAP_SIZE}, static=${STATIC_SIZE}); falling back to unoptimized autoloader"
+            composer dump-autoload --no-dev --no-interaction
+          fi
+
+      - name: Clear Laravel caches (enforce zero baked config or compiled views)
+        run: |
+          CACHE_STORE=array php artisan optimize:clear
+          rm -f bootstrap/cache/config.php
+          find storage/framework/views -type f -name '*.php' -delete
+
+      - name: Stage clean Linux deploy bundle and run InfinityFree gate
+        run: |
+          STAGED_DIR="/tmp/infinityfree-bundle"
+          rm -rf "$STAGED_DIR"
+          mkdir -p "$STAGED_DIR"
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='tests/' \
+            --exclude='docs/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='storage/logs/*.log' \
+            --exclude='storage/framework/views/*.php' \
+            --exclude='bootstrap/cache/config.php' \
+            --exclude='database/*.sqlite*' \
+            ./ "$STAGED_DIR/"
+          php scripts/verify-infinityfree-bundle.php "$STAGED_DIR"

@@ -54,6 +54,7 @@
         "analyse": "@php vendor/bin/phpstan analyse --memory-limit=512M",
         "format": "@php vendor/bin/pint",
         "format:check": "@php vendor/bin/pint --test",
+        "deploy:verify": "@php scripts/verify-infinityfree-bundle.php . --exclude-dev-vendor",
         "check": [
             "@format:check",
             "@analyse",
