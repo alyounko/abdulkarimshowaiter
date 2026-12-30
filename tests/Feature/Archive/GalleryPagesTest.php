@@ -129,7 +129,7 @@ it('renders GET /artworks with all 77 paintings, closed picture tags, lightbox m
         ->assertSee('id="lightbox-counter"', false)
         ->assertSee('id="rotate-btn"', false)
         ->assertSee('<link rel="canonical" href="http://localhost/artworks">', false)
-        ->assertSee('class="dropdown-item active fw-bold" href="/artworks"', false)
+        ->assertSee('class="nav-link active fw-bold" href="/artworks"', false)
         ->assertSee('href="/" class="btn btn-gold', false)
         ->assertDontSee('href="index.php"', false);
 

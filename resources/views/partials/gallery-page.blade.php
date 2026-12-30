@@ -55,7 +55,7 @@
     <button type="button" class="artwork-lightbox-close" id="artwork-close" aria-label="إغلاق"><i class="fas fa-times"></i></button>
     <button type="button" class="artwork-lightbox-nav prev" id="artwork-prev" aria-label="السابق"><i class="fas fa-chevron-right"></i></button>
     <div class="artwork-lightbox-inner">
-        <img src="" id="lightbox-img" alt="">
+        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" id="lightbox-img" alt="">
         <p id="lightbox-label"></p>
         <span id="lightbox-counter" class="lightbox-counter"></span>
         <button type="button" id="rotate-btn" class="lightbox-rotate-btn" title="تدوير" aria-label="تدوير 90 درجة"><i class="fas fa-sync-alt"></i></button>

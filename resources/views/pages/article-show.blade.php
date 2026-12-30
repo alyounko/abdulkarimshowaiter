@@ -4,7 +4,7 @@
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
-@section('title', $article->title.' - د.عبد الكريم الشويطر')
+@section('title', $article->title.' - د. عبد الكريم الشويطر')
 @section('meta_description', $article->excerpt)
 @section('canonical', $canonicalBase.'/articles/'.$article->slug)
 @section('og_title', $article->title.' - د. عبد الكريم الشويطر')
@@ -47,7 +47,7 @@
 
                 <div class="mt-4 text-center">
                     <a href="/articles" class="btn btn-gold rounded-pill px-4 me-2" id="back-btn">
-                        <i class="fas fa-arrow-right ms-2"></i> رجوع
+                        <i class="fas fa-arrow-right ms-2" aria-hidden="true"></i> العودة إلى المقالات
                     </a>
                     <a href="/" class="btn btn-outline-secondary rounded-pill px-4">الرئيسية</a>
                 </div>

@@ -4,7 +4,7 @@
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
-@section('title', 'الأعمال الفنية - د.عبد الكريم الشويطر')
+@section('title', 'الأعمال الفنية - د. عبد الكريم الشويطر')
 @section('meta_description', 'معرض لوحات فنية تشكيلية من إبداع الطبيب الشاعر الفنان د. عبد الكريم الشويطر.')
 @section('canonical', $canonicalBase.'/artworks')
 @section('og_title', 'الأعمال الفنية - د. عبد الكريم الشويطر')

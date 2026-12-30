@@ -1,6 +1,6 @@
 /**
  * interviews.js — Video lightbox for the Interviews page.
- * Handles click-to-play YouTube embed in an overlay with optional start offset.
+ * Handles interruptible open/close transitions and click-to-play YouTube embed with optional start offset.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -11,6 +11,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!thumbs.length || !overlay || !iframe) return;
 
+    let isOpen = false;
+    let closeTimer = null;
+    let lastTrigger = null;
+
     function buildEmbedUrl(videoId, startSeconds) {
         const parsedStart = Number.parseInt(startSeconds ?? '', 10);
         const startParam = Number.isInteger(parsedStart) && parsedStart > 0
@@ -20,23 +24,48 @@ document.addEventListener('DOMContentLoaded', () => {
         return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0${startParam}`;
     }
 
-    function openVideo(videoId, startSeconds) {
+    function openVideo(videoId, startSeconds, trigger) {
+        if (closeTimer !== null) {
+            window.clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        lastTrigger = trigger || null;
+        isOpen = true;
         iframe.src = buildEmbedUrl(videoId, startSeconds);
         overlay.style.display = 'flex';
+        window.requestAnimationFrame(() => {
+            if (isOpen) {
+                overlay.classList.add('is-open');
+            }
+        });
         document.body.style.overflow = 'hidden';
+        closeBtn?.focus({ preventScroll: true });
     }
 
     function closeVideo() {
-        iframe.src = '';
-        overlay.style.display = 'none';
+        if (!isOpen) return;
+        isOpen = false;
+        overlay.classList.remove('is-open');
         document.body.style.overflow = '';
+
+        closeTimer = window.setTimeout(() => {
+            if (!isOpen) {
+                iframe.src = '';
+                overlay.style.display = 'none';
+            }
+            closeTimer = null;
+        }, 180);
+
+        if (lastTrigger && typeof lastTrigger.focus === 'function') {
+            lastTrigger.focus({ preventScroll: true });
+        }
     }
 
     thumbs.forEach((thumb) => {
         thumb.addEventListener('click', () => {
             const id = thumb.dataset.videoId;
             if (id) {
-                openVideo(id, thumb.dataset.startSeconds);
+                openVideo(id, thumb.dataset.startSeconds, thumb.querySelector('button') || thumb);
             }
         });
     });
@@ -46,6 +75,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target === overlay) closeVideo();
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeVideo();
+        if (isOpen && e.key === 'Escape') closeVideo();
     });
 });

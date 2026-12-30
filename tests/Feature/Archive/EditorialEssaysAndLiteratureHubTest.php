@@ -105,7 +105,7 @@ it('renders GET /literature at visual parity with all 4 section links, curated h
 
     $response
         ->assertOk()
-        ->assertSee('<h1 class="literature-title">مجموعة أعمال د.عبد الكريم الشويطر الأدبية</h1>', false)
+        ->assertSee('<h1 class="literature-title">مجموعة أعمال د. عبد الكريم الشويطر الأدبية</h1>', false)
         ->assertSee('اكتشف اليوم أعماله الأدبية المصنفة بعناية', false)
         ->assertSeeInOrder(['المقالات', 'الدواوين', 'الكتب', 'مختاراتي'])
         ->assertSee('href="/articles"', false)
@@ -124,7 +124,7 @@ it('renders GET /literature at visual parity with all 4 section links, curated h
         ->assertSee('href="/essays/dirasah-naqdiyah"', false)
         ->assertSee('دراسة نقدية', false)
         ->assertSee('<link rel="canonical" href="http://localhost/literature">', false)
-        ->assertSee('class="dropdown-item active fw-bold" href="/literature"', false)
+        ->assertSee('class="nav-link active fw-bold" href="/literature"', false)
         ->assertSee('href="/" class="btn btn-gold', false)
         ->assertDontSee('page.php', false)
         ->assertDontSee('index.php', false);

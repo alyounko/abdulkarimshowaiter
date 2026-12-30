@@ -1,6 +1,7 @@
 /**
  * artworks.js — Gallery lightbox for the Artworks and AI Portraits galleries.
- * Supports click-to-open, prev/next navigation, keyboard arrows, mobile swipe, and 90° rotation.
+ * Supports interruptible open/close transitions, prev/next navigation, keyboard arrows,
+ * mobile swipe, and 90° rotation.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,6 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let current = 0;
     let rotation = 0;
     let touchStartX = 0;
+    let isOpen = false;
+    let closeTimer = null;
+    let lastTrigger = null;
+
     const items = Array.from(cards).map((card) => ({
         src: card.dataset.src || '',
         label: card.dataset.label || '',
@@ -26,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function show(index) {
         current = (index + items.length) % items.length;
-        lbImg.src = items[current].src;
+        lbImg.setAttribute('src', items[current].src);
         lbImg.alt = items[current].label;
         lbLabel.textContent = items[current].label;
         rotation = 0;
@@ -36,19 +41,46 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function open(index) {
+    function open(index, trigger) {
+        if (closeTimer !== null) {
+            window.clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        lastTrigger = trigger || null;
+        isOpen = true;
         show(index);
         lightbox.style.display = 'flex';
+        // Force a frame so CSS transitions retarget smoothly from opacity 0 / scale(0.96).
+        window.requestAnimationFrame(() => {
+            if (isOpen) {
+                lightbox.classList.add('is-open');
+            }
+        });
         document.body.style.overflow = 'hidden';
+        closeBtn?.focus({ preventScroll: true });
     }
 
     function close() {
-        lightbox.style.display = 'none';
+        if (!isOpen) return;
+        isOpen = false;
+        lightbox.classList.remove('is-open');
         document.body.style.overflow = '';
+
+        closeTimer = window.setTimeout(() => {
+            if (!isOpen) {
+                lightbox.style.display = 'none';
+                lbImg.setAttribute('src', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+            }
+            closeTimer = null;
+        }, 180);
+
+        if (lastTrigger && typeof lastTrigger.focus === 'function') {
+            lastTrigger.focus({ preventScroll: true });
+        }
     }
 
     cards.forEach((card, index) => {
-        card.addEventListener('click', () => open(index));
+        card.addEventListener('click', () => open(index, card));
     });
 
     closeBtn?.addEventListener('click', close);
@@ -101,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     document.addEventListener('keydown', (event) => {
-        if (lightbox.style.display === 'none') return;
+        if (!isOpen) return;
         if (event.key === 'Escape') close();
         if (event.key === 'ArrowRight') show(current - 1);
         if (event.key === 'ArrowLeft') show(current + 1);

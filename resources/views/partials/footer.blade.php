@@ -1,11 +1,15 @@
 <footer>
     <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
         <p class="mb-0">&copy; {{ date('Y') }} د. عبد الكريم الشويطر. جميع الحقوق محفوظة.</p>
-        <picture>
-            <source srcset="/media/theme/logo.webp" type="image/webp">
-            <source srcset="/media/theme/logo.png" type="image/png">
-            <img src="/media/theme/logo.png" alt="شعار الموقع" height="45" width="45" style="border-radius:8px;" loading="lazy">
-        </picture>
+        <div class="footer-links d-flex align-items-center gap-3 flex-wrap">
+            <a href="/privacy" class="footer-link {{ request()->is('privacy*') ? 'active' : '' }}"@if (request()->is('privacy*')) aria-current="page"@endif>سياسة الخصوصية</a>
+            <a href="/contact" class="footer-link {{ request()->is('contact*') ? 'active' : '' }}">تواصل معنا</a>
+            <picture>
+                <source srcset="/media/theme/logo.webp" type="image/webp">
+                <source srcset="/media/theme/logo.png" type="image/png">
+                <img src="/media/theme/logo.png" alt="شعار الموقع" height="45" width="45" style="border-radius:8px;" loading="lazy">
+            </picture>
+        </div>
     </div>
 </footer>
 

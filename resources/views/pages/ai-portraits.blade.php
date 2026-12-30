@@ -4,7 +4,7 @@
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
-@section('title', 'تحوُّلات فنية بالذكاء الاصطناعي - د.عبد الكريم الشويطر')
+@section('title', 'تحوُّلات فنية بالذكاء الاصطناعي - د. عبد الكريم الشويطر')
 @section('meta_description', 'بورتريهات مُتقَنة خلّفها لقاء بين فن الدكتور عبد الكريم الشويطر وإمكانيات الذكاء الاصطناعي.')
 @section('canonical', $canonicalBase.'/ai-portraits')
 @section('og_title', 'تحوُّلات فنية بالذكاء الاصطناعي - د. عبد الكريم الشويطر')

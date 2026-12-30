@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
         alert.setAttribute('role', 'alert');
         alert.innerHTML =
             '<div class="contact-alert-icon"><i class="fa-solid fa-circle-xmark"></i></div>' +
-            '<div class="contact-alert-text"><strong>يرجى تعبئة جميع الحقول بشكل صحيح</strong></div>';
+            '<div class="contact-alert-text"><strong>يرجى مراجعة الحقول المحددة أدناه قبل الإرسال</strong></div>';
         col.insertBefore(alert, form.closest('.contact-card'));
     }
 

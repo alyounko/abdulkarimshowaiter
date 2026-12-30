@@ -21,10 +21,11 @@
 
 @section('content')
     <section class="contact-hero py-5">
-        <div class="container text-center">
-            <h1 class="contact-title">للتواصل مع إدارة الموقع</h1>
+        <div class="container text-center position-relative">
+            <div class="title-divider mx-auto mb-3"><span></span><i class="fas fa-envelope" aria-hidden="true"></i><span></span></div>
+            <h1 class="contact-title brand-font display-4">للتواصل مع إدارة الموقع</h1>
             <p class="contact-description">لإبلاغنا عن أي أخطاء أو استفسارات، يرجى استخدام النموذج أدناه.</p>
-            <p class="contact-phone"><strong>رقم الهاتف :</strong> 800-403-777 967+</p>
+            <p class="contact-phone"><strong>رقم الهاتف:</strong> <a href="tel:+967777403800" class="contact-phone-link"><bdi dir="ltr">+967 777-403-800</bdi></a></p>
         </div>
     </section>
 
@@ -45,7 +46,7 @@
                     <div class="contact-alert contact-alert-error" role="alert">
                         <div class="contact-alert-icon"><i class="fa-solid fa-circle-xmark"></i></div>
                         <div class="contact-alert-text">
-                            <strong>يرجى تعبئة جميع الحقول بشكل صحيح</strong>
+                            <strong>يرجى مراجعة الحقول المحددة أدناه قبل الإرسال</strong>
                         </div>
                     </div>
                 @endif
@@ -65,8 +66,8 @@
                         </div>
                         <div class="mb-4">
                             <label for="contact-email" class="form-label">البريد الإلكتروني</label>
-                            <input id="contact-email" name="email" type="email"
-                                class="form-control form-control-lg @error('email') is-invalid @enderror"
+                            <input id="contact-email" name="email" type="email" dir="ltr"
+                                class="form-control form-control-lg contact-email-input @error('email') is-invalid @enderror"
                                 value="{{ old('email') }}" placeholder="email@example.com">
                             @error('email')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -82,7 +83,7 @@
                             @enderror
                         </div>
                         <div class="text-center">
-                            <button type="submit" class="btn btn-dark btn-lg rounded-pill px-5">إرسال</button>
+                            <button type="submit" class="btn btn-gold btn-lg rounded-pill px-5">إرسال الرسالة</button>
                         </div>
                     </form>
                 </div>

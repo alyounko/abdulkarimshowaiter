@@ -4,7 +4,7 @@
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
-@section('title', 'الدواوين - د.عبد الكريم الشويطر')
+@section('title', 'الدواوين - د. عبد الكريم الشويطر')
 @section('meta_description', 'دواوين شعرية من إبداع الدكتور عبد الكريم الشويطر - اقرأ عبر الإنترنت أو نزّل بصيغة PDF.')
 @section('canonical', $canonicalBase.'/diwans')
 @section('og_title', 'الدواوين - د. عبد الكريم الشويطر')
@@ -46,12 +46,12 @@
                     <div class="diwan-info">
                         <h3 class="diwan-title">{{ $diwan->title }}</h3>
                         <div class="diwan-actions">
-                            <a href="{{ $diwan->readerPath() }}" class="btn btn-read-online" aria-label="اقرأ الآن">
-                                <i class="fas fa-book-reader"></i>
+                            <a href="{{ $diwan->readerPath() }}" class="btn btn-read-online" aria-label="اقرأ {{ $diwan->title }}">
+                                <i class="fas fa-book-reader" aria-hidden="true"></i>
                                 <span>اقرأ الآن</span>
                             </a>
-                            <a href="{{ $diwan->downloadPath() }}" class="btn btn-download" download="{{ $diwan->downloadFilename() }}" aria-label="تنزيل">
-                                <i class="fas fa-download"></i>
+                            <a href="{{ $diwan->downloadPath() }}" class="btn btn-download" download="{{ $diwan->downloadFilename() }}" aria-label="تنزيل {{ $diwan->title }} (PDF)">
+                                <i class="fas fa-download" aria-hidden="true"></i>
                                 <span>تنزيل</span>
                             </a>
                         </div>

@@ -30,7 +30,8 @@ it('renders the Arabic contact page with CSRF token, phone number, and honeypot 
         ->assertOk()
         ->assertSee('للتواصل مع إدارة الموقع', false)
         ->assertSee('لإبلاغنا عن أي أخطاء أو استفسارات، يرجى استخدام النموذج أدناه.', false)
-        ->assertSee('800-403-777 967+', false)
+        ->assertSee('<bdi dir="ltr">+967 777-403-800</bdi>', false)
+        ->assertSee('href="tel:+967777403800"', false)
         ->assertSee('id="contact-form"', false)
         ->assertSee('name="_token"', false)
         ->assertSee('name="name"', false)
@@ -39,7 +40,7 @@ it('renders the Arabic contact page with CSRF token, phone number, and honeypot 
         ->assertSee('name="my_name"', false)
         ->assertSee('name="valid_from"', false)
         ->assertSee('/build/assets/contact-', false)
-        ->assertSee('إرسال', false);
+        ->assertSee('إرسال الرسالة', false);
 });
 
 it('persists a valid inquiry, redirects via PRG with Arabic confirmation, and sends notification when configured', function (): void {
@@ -135,7 +136,7 @@ it('returns legacy Arabic validation feedback for empty and malformed submission
             'message' => '',
         ])
         ->assertOk()
-        ->assertSee('يرجى تعبئة جميع الحقول بشكل صحيح', false)
+        ->assertSee('يرجى مراجعة الحقول المحددة أدناه قبل الإرسال', false)
         ->assertSee('هذا الحقل مطلوب', false)
         ->assertSee('أدخل بريداً إلكترونياً صالحاً', false)
         ->assertSee('is-invalid', false)

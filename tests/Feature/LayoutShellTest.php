@@ -24,11 +24,11 @@ it('renders the navbar with canonical archive and inquiry routes', function (): 
     $response
         ->assertOk()
         ->assertSee('د. عبد الكريم الشويطر', false)
-        ->assertSee('منافذ التصفح', false)
         ->assertSee('href="/"', false)
         ->assertSee('href="/about"', false)
         ->assertSee('href="/literature"', false)
         ->assertSee('href="/artworks"', false)
+        ->assertSee('href="/ai-portraits"', false)
         ->assertSee('href="/interviews"', false)
         ->assertSee('href="/contact"', false)
         ->assertSee('href="/privacy"', false)

@@ -10,7 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="{{ $resolvedViewport }}">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <title>@yield('title', 'موقع د.عبد الكريم الشويطر')</title>
+    <title>@yield('title', 'موقع د. عبد الكريم الشويطر')</title>
     <meta name="description" content="@yield('meta_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')">
     @hasSection('canonical')
         <link rel="canonical" href="@yield('canonical')">

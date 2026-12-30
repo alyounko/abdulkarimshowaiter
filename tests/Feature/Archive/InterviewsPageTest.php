@@ -39,8 +39,8 @@ it('renders the Interviews page at /interviews with all 8 verified cards, altern
         ->assertSee('id="video-close-btn"', false)
         // Navigation, canonical link, and home button
         ->assertSee('<link rel="canonical" href="http://localhost/interviews">', false)
-        ->assertSee('class="dropdown-item active fw-bold" href="/interviews"', false)
-        ->assertDontSee('class="nav-link active" href="/"', false)
+        ->assertSee('class="nav-link active fw-bold" href="/interviews"', false)
+        ->assertDontSee('class="nav-link active fw-bold" href="/"', false)
         ->assertSee('href="/" class="btn btn-gold', false)
         ->assertDontSee('href="index.php"', false);
 

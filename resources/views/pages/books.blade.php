@@ -4,7 +4,7 @@
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
-@section('title', 'الكتب - د.عبد الكريم الشويطر')
+@section('title', 'الكتب - د. عبد الكريم الشويطر')
 @section('meta_description', 'مجموعة من المؤلفات والكتب من إبداع الدكتور عبد الكريم الشويطر - اقرأ عبر الإنترنت أو نزّل بصيغة PDF.')
 @section('canonical', $canonicalBase.'/books')
 @section('og_title', 'الكتب - د. عبد الكريم الشويطر')
@@ -46,12 +46,12 @@
                     <div class="book-info">
                         <h3 class="book-title">{{ $book->title }}</h3>
                         <div class="book-actions">
-                            <a href="{{ $book->readerPath() }}" class="btn btn-read-online" aria-label="اقرأ الآن">
-                                <i class="fas fa-book-reader"></i>
+                            <a href="{{ $book->readerPath() }}" class="btn btn-read-online" aria-label="اقرأ {{ $book->title }}">
+                                <i class="fas fa-book-reader" aria-hidden="true"></i>
                                 <span>اقرأ الآن</span>
                             </a>
-                            <a href="{{ $book->downloadPath() }}" class="btn btn-download" download="{{ $book->downloadFilename() }}" aria-label="تنزيل">
-                                <i class="fas fa-download"></i>
+                            <a href="{{ $book->downloadPath() }}" class="btn btn-download" download="{{ $book->downloadFilename() }}" aria-label="تنزيل {{ $book->title }} (PDF)">
+                                <i class="fas fa-download" aria-hidden="true"></i>
                                 <span>تنزيل</span>
                             </a>
                         </div>

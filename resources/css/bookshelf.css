@@ -6,12 +6,6 @@
 .book-card, .diwan-card {
     perspective: 800px;
     margin-bottom: 1rem;
-    animation: shelfFadeIn 0.5s ease both;
-    animation-delay: var(--delay, 0s);
-}
-@keyframes shelfFadeIn {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 1; transform: translateY(0); }
 }
 
 /* Spine (left edge 3D effect) */
@@ -41,14 +35,16 @@
     box-shadow:
         4px 4px 12px rgba(0,0,0,0.15),
         0 0 0 1px rgba(0,0,0,0.05);
-    transition: transform 0.4s ease, box-shadow 0.4s ease;
+    transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
 }
-.book-card:hover .book-cover-wrap,
-.diwan-card:hover .diwan-cover-wrap {
-    transform: rotateY(-5deg) translateX(4px);
-    box-shadow:
-        8px 4px 20px rgba(0,0,0,0.25),
-        0 0 0 1px rgba(0,0,0,0.05);
+@media (hover: hover) and (pointer: fine) {
+    .book-card:hover .book-cover-wrap,
+    .diwan-card:hover .diwan-cover-wrap {
+        transform: rotateY(-4deg) translateX(3px);
+        box-shadow:
+            8px 4px 20px rgba(0,0,0,0.22),
+            0 0 0 1px rgba(0,0,0,0.05);
+    }
 }
 
 /* Cover image */
@@ -57,7 +53,7 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.5s ease;
+    transition: transform 280ms var(--ease-out);
 }
 .book-cover-img picture, .book-cover-img img,
 .diwan-cover-img picture, .diwan-cover-img img {
@@ -123,9 +119,11 @@
 }
 .cover-ornament-top::after { top: 48%; }
 .cover-ornament-bottom::after { bottom: 48%; }
-.book-card:hover .book-cover-img,
-.diwan-card:hover .diwan-cover-img {
-    transform: scale(1.03);
+@media (hover: hover) and (pointer: fine) {
+    .book-card:hover .book-cover-img,
+    .diwan-card:hover .diwan-cover-img {
+        transform: scale(1.03);
+    }
 }
 
 /* Shine effect on hover */
@@ -200,7 +198,7 @@
 
 /* Read Online button */
 .btn-read-online {
-    background: linear-gradient(135deg, var(--secondary-color), #bfa033);
+    background: var(--accent-action);
     color: #fff;
     border: none;
     border-radius: 10px;
@@ -212,13 +210,16 @@
     align-items: center;
     gap: 0.4rem;
     text-decoration: none;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-    box-shadow: 0 3px 10px rgba(193, 155, 108, 0.3);
+    transition: background-color var(--duration-press) ease, transform var(--duration-press) var(--ease-out), box-shadow var(--duration-press) ease;
+    box-shadow: 0 3px 10px rgba(92, 64, 51, 0.2);
 }
 .btn-read-online:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 18px rgba(193, 155, 108, 0.45);
+    background: var(--accent-action-hover);
+    box-shadow: 0 5px 16px rgba(92, 64, 51, 0.28);
     color: #fff;
+}
+.btn-read-online:active {
+    transform: scale(0.97);
 }
 .btn-read-online i {
     font-size: 0.95rem;
@@ -238,13 +239,15 @@
     align-items: center;
     gap: 0.4rem;
     text-decoration: none;
-    transition: all 0.25s ease;
+    transition: background-color var(--duration-press) ease, color var(--duration-press) ease, transform var(--duration-press) var(--ease-out), box-shadow var(--duration-press) ease;
 }
 .btn-download:hover {
     background: var(--primary-color);
     color: #fff;
-    transform: translateY(-2px);
-    box-shadow: 0 5px 14px rgba(92, 64, 51, 0.25);
+    box-shadow: 0 5px 14px rgba(92, 64, 51, 0.22);
+}
+.btn-download:active {
+    transform: scale(0.97);
 }
 .btn-download i {
     font-size: 0.9rem;

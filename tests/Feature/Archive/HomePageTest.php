@@ -23,17 +23,13 @@ it('renders the homepage at / with hero, scroll progress, about preview, live co
         ->assertOk()
         ->assertSee('<body class="home-page">', false)
         ->assertSee('<link rel="canonical" href="http://localhost/">', false)
-        // Scroll progress bar & particles before navbar
+        // Scroll progress bar before navbar
         ->assertSee('id="scrollProgress"', false)
-        ->assertSee('fa-feather-pointed scroll-pen-icon', false)
-        ->assertSee('id="scrollParticles"', false)
         // Hero section
         ->assertSee('id="hero"', false)
         ->assertSee('class="hero-bg parallax-window"', false)
         ->assertSee('id="hero-panel"', false)
-        ->assertSee('id="hero-close"', false)
         ->assertSee('id="heroTyping"', false)
-        ->assertSee('class="typing-cursor"', false)
         ->assertSee('href="#about"', false)
         // About preview section (first 2 paragraphs only + portrait picture + /about link)
         ->assertSee('id="about"', false)

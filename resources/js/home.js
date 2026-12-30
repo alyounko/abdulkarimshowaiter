@@ -46,7 +46,7 @@ function buildWritingCard(item) {
                 </h3>
                 <p class="card-text text-muted flex-grow-1">${safeExcerpt}</p>
                 <div class="mt-3">
-                    <a href="${safeUrl}" class="btn btn-gold w-100">اقرأ المزيد</a>
+                    <a href="${safeUrl}" class="btn btn-gold w-100" aria-label="اقرأ: ${safeTitle}">اقرأ المقال</a>
                 </div>
             </div>
         </div>`;
@@ -100,12 +100,11 @@ async function fetchArticles() {
         hasMoreItems = hasMore && items.length > 0;
 
         if (badge) {
-            if (hasMoreItems) {
-                badge.textContent = `${container.children.length}+`;
-            } else if (total !== null) {
-                badge.textContent = String(total);
+            const shown = container.children.length;
+            if (total !== null) {
+                badge.textContent = `عرض ${shown} من ${total} عملاً`;
             } else {
-                badge.textContent = String(container.children.length);
+                badge.textContent = `${shown} عملاً`;
             }
         }
 
@@ -127,7 +126,7 @@ async function fetchArticles() {
             if (failed) {
                 btn.style.display = 'inline-block';
             } else if (hasMoreItems) {
-                btn.innerHTML = 'تحميل المزيد من المقالات <i class="fas fa-sync-alt ms-2"></i>';
+                btn.innerHTML = 'تحميل المزيد من المقالات <i class="fas fa-chevron-down ms-2" aria-hidden="true"></i>';
                 btn.style.display = 'inline-block';
             } else {
                 btn.style.display = 'none';

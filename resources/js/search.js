@@ -128,7 +128,7 @@ function renderStatusMessage(resultsEl, message) {
 
 function renderResults(resultsEl, items, query) {
     if (!Array.isArray(items) || items.length === 0) {
-        renderStatusMessage(resultsEl, 'لا توجد نتائج');
+        renderStatusMessage(resultsEl, 'لا توجد نتائج مطابقة. جرّب كلمة أخرى أو أقصر.');
         return;
     }
 
@@ -162,7 +162,7 @@ function renderResults(resultsEl, items, query) {
     });
 
     if (!fragment.childNodes.length) {
-        renderStatusMessage(resultsEl, 'لا توجد نتائج');
+        renderStatusMessage(resultsEl, 'لا توجد نتائج مطابقة. جرّب كلمة أخرى أو أقصر.');
         return;
     }
 
@@ -197,6 +197,7 @@ export function initGlobalSearch() {
         clearTimeout(debounceTimer);
         isOpen = false;
         wrapper.classList.remove('active');
+        toggle.setAttribute('aria-expanded', 'false');
         input.value = '';
         clearResults();
     };
@@ -216,7 +217,7 @@ export function initGlobalSearch() {
             });
 
             if (!response.ok) {
-                renderStatusMessage(results, 'خطأ في البحث');
+                renderStatusMessage(results, 'تعذّر إتمام البحث الآن. حاول مرة أخرى.');
                 return;
             }
 
@@ -228,7 +229,7 @@ export function initGlobalSearch() {
             if (error instanceof DOMException && error.name === 'AbortError') {
                 return;
             }
-            renderStatusMessage(results, 'خطأ في البحث');
+            renderStatusMessage(results, 'تعذّر إتمام البحث الآن. حاول مرة أخرى.');
         }
     };
 
@@ -243,9 +244,8 @@ export function initGlobalSearch() {
 
         isOpen = true;
         wrapper.classList.add('active');
-        window.setTimeout(() => {
-            input.focus();
-        }, 100);
+        toggle.setAttribute('aria-expanded', 'true');
+        input.focus();
     });
 
     document.addEventListener('click', (event) => {

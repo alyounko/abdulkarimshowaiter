@@ -4,7 +4,7 @@
     $canonicalBase = rtrim(is_string(config('app.url')) ? config('app.url') : 'http://localhost', '/');
 @endphp
 
-@section('title', $essay->title.' - د.عبد الكريم الشويطر')
+@section('title', $essay->title.' - د. عبد الكريم الشويطر')
 @section('meta_description', $essay->excerpt)
 @section('canonical', $canonicalBase.$essay->url())
 @section('og_title', $essay->title.' - د. عبد الكريم الشويطر')

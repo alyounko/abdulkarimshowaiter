@@ -1,24 +1,25 @@
 @php
     $navItems = [
-        ['label' => 'نبذة عن المؤلف', 'path' => '/about', 'pattern' => 'about'],
-        ['label' => 'الأعمال الأدبية', 'path' => '/literature', 'pattern' => 'literature*'],
-        ['label' => 'الأعمال الفنية', 'path' => '/artworks', 'pattern' => 'artworks*'],
-        ['label' => 'مقابلات مرئية', 'path' => '/interviews', 'pattern' => 'interviews*'],
-        ['label' => 'تواصل معنا', 'path' => '/contact', 'pattern' => 'contact*'],
-        ['label' => 'سياسة الخصوصية', 'path' => '/privacy', 'pattern' => 'privacy*'],
+        ['label' => 'الرئيسية', 'path' => '/', 'patterns' => ['/']],
+        ['label' => 'نبذة', 'path' => '/about', 'patterns' => ['about']],
+        ['label' => 'الأعمال الأدبية', 'path' => '/literature', 'patterns' => ['literature*', 'books*', 'diwans*', 'articles*', 'poems*', 'essays*', 'publications*']],
+        ['label' => 'الأعمال الفنية', 'path' => '/artworks', 'patterns' => ['artworks*']],
+        ['label' => 'تحوّلات فنية', 'path' => '/ai-portraits', 'patterns' => ['ai-portraits*']],
+        ['label' => 'المقابلات', 'path' => '/interviews', 'patterns' => ['interviews*']],
+        ['label' => 'تواصل معنا', 'path' => '/contact', 'patterns' => ['contact*']],
     ];
 @endphp
-<nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+<nav class="navbar navbar-expand-lg navbar-custom sticky-top" aria-label="التنقل الرئيسي">
     <div class="container">
         <a class="navbar-brand" href="/">د. عبد الكريم الشويطر</a>
         <div class="navbar-actions-left">
             <div class="search-wrapper" id="searchWrapper">
-                <button class="nav-link search-toggle" id="searchToggle" type="button" aria-label="بحث">
-                    <i class="fas fa-search"></i>
+                <button class="nav-link search-toggle" id="searchToggle" type="button" aria-label="بحث" aria-expanded="false" aria-controls="searchExpand">
+                    <i class="fas fa-search" aria-hidden="true"></i>
                 </button>
                 <div class="search-expand" id="searchExpand">
-                    <input type="text" id="globalSearchInput" class="search-global-input" placeholder="ابحث في الموقع..." autocomplete="off" aria-label="بحث في الموقع">
-                    <div class="search-results" id="searchResults"></div>
+                    <input type="search" id="globalSearchInput" class="search-global-input" placeholder="ابحث في المقالات والكتب والقصائد..." autocomplete="off" aria-label="بحث في الموقع">
+                    <div class="search-results" id="searchResults" role="region" aria-live="polite"></div>
                 </div>
             </div>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="القائمة">
@@ -27,23 +28,16 @@
         </div>
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav ms-auto">
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->is('/') ? 'active' : '' }}" href="/">الرئيسية</a>
-                </li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        منافذ التصفح
-                    </a>
-                    <ul class="dropdown-menu scrollable-menu shadow" aria-labelledby="navbarDropdown">
-                        @foreach ($navItems as $item)
-                            <li>
-                                <a class="dropdown-item {{ request()->is($item['pattern']) ? 'active fw-bold' : '' }}" href="{{ $item['path'] }}">
-                                    {{ $item['label'] }}
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </li>
+                @foreach ($navItems as $item)
+                    @php
+                        $isActive = request()->is(...$item['patterns']);
+                    @endphp
+                    <li class="nav-item">
+                        <a class="nav-link {{ $isActive ? 'active fw-bold' : '' }}" href="{{ $item['path'] }}"@if ($isActive) aria-current="page"@endif>
+                            {{ $item['label'] }}
+                        </a>
+                    </li>
+                @endforeach
             </ul>
         </div>
     </div>
