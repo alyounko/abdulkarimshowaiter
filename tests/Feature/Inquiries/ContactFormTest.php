@@ -18,7 +18,7 @@ beforeEach(function (): void {
     RateLimiter::clear('inquiries|127.0.0.1');
 });
 
-it('renders the Arabic contact page with CSRF token, phone number, and honeypot fields when enabled', function (): void {
+it('renders the Arabic contact page with CSRF token and honeypot fields without exposing a personal phone number', function (): void {
     config([
         'honeypot.enabled' => true,
         'honeypot.randomize_name_field_name' => false,
@@ -30,8 +30,8 @@ it('renders the Arabic contact page with CSRF token, phone number, and honeypot 
         ->assertOk()
         ->assertSee('للتواصل مع إدارة الموقع', false)
         ->assertSee('لإبلاغنا عن أي أخطاء أو استفسارات، يرجى استخدام النموذج أدناه.', false)
-        ->assertSee('<bdi dir="ltr">+967 777-403-800</bdi>', false)
-        ->assertSee('href="tel:+967777403800"', false)
+        ->assertDontSee('777-403-800', false)
+        ->assertDontSee('tel:+967777403800', false)
         ->assertSee('id="contact-form"', false)
         ->assertSee('name="_token"', false)
         ->assertSee('name="name"', false)

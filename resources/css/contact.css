@@ -26,26 +26,12 @@
     color: #fff;
     margin-bottom: 0.85rem;
 }
-.contact-hero .contact-description,
-.contact-hero .contact-phone {
+.contact-hero .contact-description {
     max-width: 680px;
     margin: 0 auto;
     color: rgba(255, 255, 255, 0.86);
     font-size: 1.02rem;
     line-height: 1.9;
-}
-.contact-hero .contact-phone {
-    margin-top: 0.65rem;
-    font-weight: 600;
-}
-.contact-phone-link {
-    color: #fff;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    font-variant-numeric: tabular-nums;
-}
-.contact-phone-link:hover {
-    color: #f3e4cf;
 }
 .contact-card {
     background: var(--surface-color);

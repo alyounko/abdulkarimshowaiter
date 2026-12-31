@@ -25,7 +25,6 @@
             <div class="title-divider mx-auto mb-3"><span></span><i class="fas fa-envelope" aria-hidden="true"></i><span></span></div>
             <h1 class="contact-title brand-font display-4">للتواصل مع إدارة الموقع</h1>
             <p class="contact-description">لإبلاغنا عن أي أخطاء أو استفسارات، يرجى استخدام النموذج أدناه.</p>
-            <p class="contact-phone"><strong>رقم الهاتف:</strong> <a href="tel:+967777403800" class="contact-phone-link"><bdi dir="ltr">+967 777-403-800</bdi></a></p>
         </div>
     </section>
 
