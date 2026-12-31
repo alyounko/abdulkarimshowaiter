@@ -24,6 +24,24 @@ final readonly class StructuredDataBuilder
 
     private const DEFAULT_AUTHOR_IMAGE = '/media/archive/author-portrait.png';
 
+    private const DEFAULT_SHARE_IMAGE = '/media/theme/og-share.jpg';
+
+    private const DEFAULT_ALTERNATE_AUTHOR_NAME = 'Dr. Abdulkarim Al-Showaiter';
+
+    private const DEFAULT_JOB_TITLE = 'طبيب وشاعر وفنان تشكيلي';
+
+    private const DEFAULT_SITE_DESCRIPTION = 'الموقع والأرشيف الرسمي للدكتور عبد الكريم الشويطر — طبيب وشاعر وفنان تشكيلي يمني. يضم الكتب والدواوين الشعرية والمقالات واللوحات الفنية والمقابلات المرئية.';
+
+    /**
+     * @var list<string>
+     */
+    private const KNOWS_ABOUT = [
+        'الطب',
+        'الشعر العربي',
+        'الأدب اليمني',
+        'الفن التشكيلي',
+    ];
+
     private string $baseUrl;
 
     public function __construct(string $baseUrl)
@@ -42,6 +60,11 @@ final readonly class StructuredDataBuilder
             '@type' => 'Person',
             '@id' => $this->url('/#author'),
             'name' => $profile !== null ? $profile->fullName : self::DEFAULT_AUTHOR_NAME,
+            'alternateName' => self::DEFAULT_ALTERNATE_AUTHOR_NAME,
+            'jobTitle' => self::DEFAULT_JOB_TITLE,
+            'nationality' => 'Yemeni',
+            'knowsLanguage' => 'ar',
+            'knowsAbout' => self::KNOWS_ABOUT,
             'url' => $this->url('/about'),
             'image' => $this->url($profile !== null ? $profile->portraitFallbackPath : self::DEFAULT_AUTHOR_IMAGE),
         ];
@@ -55,9 +78,13 @@ final readonly class StructuredDataBuilder
             '@type' => 'WebSite',
             '@id' => $this->url('/#website'),
             'name' => self::DEFAULT_SITE_NAME,
+            'alternateName' => 'Dr. Abdulkarim Al-Showaiter Archive',
+            'description' => self::DEFAULT_SITE_DESCRIPTION,
             'url' => $this->url('/'),
+            'image' => $this->url(self::DEFAULT_SHARE_IMAGE),
             'inLanguage' => 'ar',
             'author' => ['@id' => $this->url('/#author')],
+            'publisher' => ['@id' => $this->url('/#author')],
             'potentialAction' => [
                 '@type' => 'SearchAction',
                 'target' => [
@@ -82,7 +109,13 @@ final readonly class StructuredDataBuilder
                 '@type' => 'Person',
                 '@id' => $this->url('/#author'),
                 'name' => $profile->fullName,
+                'alternateName' => self::DEFAULT_ALTERNATE_AUTHOR_NAME,
+                'jobTitle' => self::DEFAULT_JOB_TITLE,
+                'nationality' => 'Yemeni',
+                'knowsLanguage' => 'ar',
+                'knowsAbout' => self::KNOWS_ABOUT,
                 'url' => $this->url('/about'),
+                'mainEntityOfPage' => $this->url('/about'),
                 'image' => $this->url($profile->portraitFallbackPath),
                 'description' => $profile->heroSubtitle,
             ],
@@ -381,13 +414,26 @@ final readonly class StructuredDataBuilder
     {
         $payload = $includeContext ? ['@context' => self::SCHEMA_CONTEXT] : [];
 
+        $encoding = [
+            '@type' => 'MediaObject',
+            'encodingFormat' => 'application/pdf',
+            'contentUrl' => $this->url($publication->downloadPath()),
+        ];
+
+        $formattedSize = $publication->formattedPdfSize();
+        if ($formattedSize !== null) {
+            $encoding['contentSize'] = $formattedSize;
+        }
+
         return $payload + [
             '@type' => 'Book',
             'name' => $publication->title,
             'inLanguage' => 'ar',
+            'bookFormat' => 'https://schema.org/EBook',
             'image' => $this->url($publication->coverPath),
             'url' => $this->url($publication->readerPath()),
             'author' => $this->authorReference(),
+            'encoding' => $encoding,
         ];
     }
 
@@ -409,7 +455,9 @@ final readonly class StructuredDataBuilder
             'inLanguage' => 'ar',
             'url' => $url,
             'mainEntityOfPage' => $url,
+            'image' => $this->url(self::DEFAULT_SHARE_IMAGE),
             'author' => $this->authorReference(),
+            'publisher' => $this->authorReference(),
         ];
 
         $isoDate = $this->toIsoDate($publishedDate);

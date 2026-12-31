@@ -12,6 +12,7 @@ it('renders a custom Arabic RTL 404 error page with navigation back to home', fu
     $response
         ->assertNotFound()
         ->assertSee('<html lang="ar" dir="rtl">', false)
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
         ->assertSee('404', false)
         ->assertSee('الصفحة غير موجودة', false)
         ->assertSee('href="/"', false)
@@ -31,6 +32,7 @@ it('renders a custom Arabic RTL 429 error page with calm retry guidance and home
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertSee('<html lang="ar" dir="rtl">', false)
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
         ->assertSee('429', false)
         ->assertSee('تجاوزت الحد المسموح من المحاولات', false)
         ->assertSee('يرجى الانتظار قليلاً ثم المحاولة مرة أخرى', false)
@@ -51,6 +53,7 @@ it('renders a standalone Arabic RTL 500 error page when an unhandled exception o
         ->assertStatus(500)
         ->assertSee('<!DOCTYPE html>', false)
         ->assertSee('<html lang="ar" dir="rtl">', false)
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
         ->assertSee('500', false)
         ->assertSee('عذراً، حدث خطأ غير متوقع', false)
         ->assertSee('href="/"', false)

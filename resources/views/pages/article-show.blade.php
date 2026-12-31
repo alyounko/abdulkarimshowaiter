@@ -11,6 +11,13 @@
 @section('og_description', $article->excerpt)
 @section('og_type', 'article')
 
+@if ($article->publishedDate !== null)
+    @push('og_extra')
+        <meta property="article:published_time" content="{{ str_replace('/', '-', $article->publishedDate) }}">
+        <meta property="article:author" content="د. عبد الكريم الشويطر">
+    @endpush
+@endif
+
 @push('structured_data')
     @include('partials.structured-data', ['schemas' => $structuredData ?? []])
 @endpush

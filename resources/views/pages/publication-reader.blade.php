@@ -14,13 +14,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="{{ $resolvedViewport }}">
+    <meta name="theme-color" content="#5c4033">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="author" content="د. عبد الكريم الشويطر">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>قراءة - {{ $publication->title }}</title>
     <meta name="description" content="{{ $readerDescription }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
+    <link rel="alternate" hreflang="ar" href="{{ $canonicalUrl }}">
+    <link rel="alternate" hreflang="x-default" href="{{ $canonicalUrl }}">
+    <link rel="alternate" type="text/plain" href="{{ $canonicalBase }}/llms.txt" title="LLM Archive Index">
     <meta property="og:title" content="{{ $readerOgTitle }}">
     <meta property="og:description" content="{{ $readerDescription }}">
     <meta property="og:image" content="{{ $coverImageUrl }}">
+    @if (str_starts_with($coverImageUrl, 'https://'))
+        <meta property="og:image:secure_url" content="{{ $coverImageUrl }}">
+    @endif
+    <meta property="og:image:type" content="{{ $publication->coverFallbackMimeType() }}">
+    <meta property="og:image:width" content="{{ $publication->coverWidth }}">
+    <meta property="og:image:height" content="{{ $publication->coverHeight }}">
+    <meta property="og:image:alt" content="غلاف {{ $publication->title }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:type" content="book">
     <meta property="og:locale" content="ar_AR">
@@ -29,6 +42,7 @@
     <meta name="twitter:title" content="{{ $readerOgTitle }}">
     <meta name="twitter:description" content="{{ $readerDescription }}">
     <meta name="twitter:image" content="{{ $coverImageUrl }}">
+    <meta name="twitter:image:alt" content="غلاف {{ $publication->title }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>

@@ -2,10 +2,11 @@
 
 @section('title', 'تجاوزت الحد المسموح من المحاولات | موقع د. عبد الكريم الشويطر')
 @section('meta_description', 'تم تجاوز الحد المسموح من الطلبات مؤقتاً. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.')
+@section('robots', 'noindex, nofollow')
 @section('body_class', 'error-page')
 
 @section('content')
-    <main class="error-page-section" role="main">
+    <div class="error-page-section">
         <div class="container d-flex justify-content-center">
             <section class="error-card" aria-labelledby="error-heading">
                 <p class="error-code" aria-hidden="true">429</p>
@@ -26,5 +27,5 @@
                 </div>
             </section>
         </div>
-    </main>
+    </div>
 @endsection

@@ -11,6 +11,10 @@
 @section('og_description', 'بورتريهات مُتقَنة خلّفها لقاء بين فن الدكتور عبد الكريم الشويطر وإمكانيات الذكاء الاصطناعي.')
 @if ($items !== [])
     @section('og_image', $canonicalBase.$items[0]->imagePath)
+    @section('og_image_type', $items[0]->imageMimeType())
+    @section('og_image_width', '440')
+    @section('og_image_height', '585')
+    @section('og_image_alt', $items[0]->label.' - د. عبد الكريم الشويطر')
 @endif
 
 @push('structured_data')

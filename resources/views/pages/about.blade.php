@@ -10,6 +10,10 @@
 @section('og_title', $profile->heroTitle.' - د. عبد الكريم الشويطر')
 @section('og_description', $profile->heroSubtitle.' - طبيب وشاعر وفنان تشكيلي يمني.')
 @section('og_image', $canonicalBase.$profile->portraitFallbackPath)
+@section('og_image_type', 'image/png')
+@section('og_image_width', '640')
+@section('og_image_height', '960')
+@section('og_image_alt', $profile->portraitAlt)
 
 @push('structured_data')
     @include('partials.structured-data', ['schemas' => $structuredData ?? []])

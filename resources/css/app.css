@@ -24,6 +24,31 @@
     outline-offset: 2px;
 }
 
+.skip-to-content {
+    position: fixed;
+    top: -100px;
+    right: 1rem;
+    z-index: 2000;
+    background: var(--primary-color);
+    color: #fff;
+    padding: 0.6rem 1.15rem;
+    border-radius: 0 0 10px 10px;
+    text-decoration: none;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    transition: top 140ms var(--ease-out);
+}
+.skip-to-content:focus {
+    top: 0;
+    color: #fff;
+}
+
+.site-main {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+
 html {
     overflow-x: clip;
     width: 100%;

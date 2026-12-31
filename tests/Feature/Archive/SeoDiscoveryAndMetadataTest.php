@@ -115,7 +115,55 @@ it('serves dynamic robots.txt with Allow, Disallow /api/, and canonical Sitemap 
         ->toContain('User-agent: *')
         ->toContain('Allow: /')
         ->toContain('Disallow: /api/')
+        ->toContain('User-agent: OAI-SearchBot')
+        ->toContain('User-agent: ClaudeBot')
+        ->toContain('User-agent: PerplexityBot')
+        ->toContain('https://abdulkarimshowaiter.me/llms.txt')
         ->toContain('Sitemap: https://abdulkarimshowaiter.me/sitemap.xml');
+});
+
+it('serves llmstxt.org-compliant /llms.txt and /llms-full.txt indexes from cached catalog with zero SQL on warm cache', function (): void {
+    $this->artisan('archive:sync')->assertSuccessful();
+    config()->set('app.url', 'https://abdulkarimshowaiter.me');
+
+    $index = $this->get('/llms.txt');
+    $index
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+
+    $indexBody = (string) $index->getContent();
+    expect($indexBody)
+        ->toContain('# د. عبد الكريم الشويطر')
+        ->toContain('Dr. Abdulkarim Al-Showaiter')
+        ->toContain('https://abdulkarimshowaiter.me/about')
+        ->toContain('https://abdulkarimshowaiter.me/publications/mahrajan-al-huruf/read')
+        ->toContain('https://abdulkarimshowaiter.me/publications/mahrajan-al-huruf/download')
+        ->toContain('https://abdulkarimshowaiter.me/llms-full.txt')
+        ->toContain('https://abdulkarimshowaiter.me/sitemap.xml');
+
+    $full = $this->get('/llms-full.txt');
+    $full
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+
+    $fullBody = (string) $full->getContent();
+    expect($fullBody)
+        ->toContain('## Author Profile')
+        ->toContain('## Selected Quotes')
+        ->toContain('## Publications')
+        ->toContain('مهرجان الحروف')
+        ->toContain('ديوان هلال الغربة');
+
+    // Warm cache runs zero SQL queries for /llms.txt and /llms-full.txt
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    try {
+        $this->get('/llms.txt')->assertOk();
+        $this->get('/llms-full.txt')->assertOk();
+        expect(DB::getQueryLog())->toBe([]);
+    } finally {
+        DB::disableQueryLog();
+    }
 });
 
 /**
@@ -154,6 +202,9 @@ it('emits clean canonical, OpenGraph, and Twitter Card metadata across all 16 pu
 
         expect($html)
             ->toContain('<link rel="canonical" href="'.$expectedCanonical.'">')
+            ->toContain('<link rel="alternate" hreflang="ar" href="'.$expectedCanonical.'">')
+            ->toContain('<link rel="alternate" hreflang="x-default" href="'.$expectedCanonical.'">')
+            ->toContain('<link rel="alternate" type="text/plain" href="http://localhost/llms.txt" title="LLM Archive Index">')
             ->toMatch('/<title>[^<]+<\/title>/')
             ->toMatch('/<meta name="description" content="[^"]+">/')
             ->toMatch('/<meta property="og:title" content="[^"]+">/')
@@ -161,33 +212,59 @@ it('emits clean canonical, OpenGraph, and Twitter Card metadata across all 16 pu
             ->toContain('<meta property="og:url" content="'.$expectedCanonical.'">')
             ->toContain('<meta property="og:type" content="'.$expectedOgType.'">')
             ->toContain('<meta property="og:image" content="'.$expectedImage.'">')
+            ->toMatch('/<meta property="og:image:type" content="image\/(?:jpeg|png)">/')
+            ->toMatch('/<meta property="og:image:width" content="\d+">/')
+            ->toMatch('/<meta property="og:image:height" content="\d+">/')
+            ->toMatch('/<meta property="og:image:alt" content="[^"]+">/')
             ->toContain('<meta property="og:locale" content="ar_AR">')
             ->toContain('<meta property="og:site_name" content="د. عبد الكريم الشويطر">')
             ->toContain('<meta name="twitter:card" content="summary_large_image">')
             ->toMatch('/<meta name="twitter:title" content="[^"]+">/')
             ->toMatch('/<meta name="twitter:description" content="[^"]+">/')
             ->toContain('<meta name="twitter:image" content="'.$expectedImage.'">')
+            ->toMatch('/<meta name="twitter:image:alt" content="[^"]+">/')
             ->not->toContain($expectedCanonical.'?view=')
             ->not->toContain('utm_source');
     }
 })->with([
-    'home' => ['/', '/', 'website', '/media/archive/author-portrait.png'],
+    'home' => ['/', '/', 'website', '/media/theme/og-share.jpg'],
     'about' => ['/about', '/about', 'website', '/media/archive/author-portrait.png'],
-    'literature' => ['/literature', '/literature', 'website', '/media/archive/author-portrait.png'],
-    'books' => ['/books', '/books', 'website', '/media/archive/author-portrait.png'],
-    'diwans' => ['/diwans', '/diwans', 'website', '/media/archive/author-portrait.png'],
+    'literature' => ['/literature', '/literature', 'website', '/media/theme/og-share.jpg'],
+    'books' => ['/books', '/books', 'website', '/media/theme/og-share.jpg'],
+    'diwans' => ['/diwans', '/diwans', 'website', '/media/theme/og-share.jpg'],
     'publication-reader' => ['/publications/mahrajan-al-huruf/read', '/publications/mahrajan-al-huruf/read', 'book', '/media/publications/mahrajan-al-huruf-cover.png'],
-    'articles' => ['/articles', '/articles', 'website', '/media/archive/author-portrait.png'],
-    'article-show' => ['/articles/demagoguery', '/articles/demagoguery', 'article', '/media/archive/author-portrait.png'],
-    'essay' => ['/essays/taqdimat', '/essays/taqdimat', 'article', '/media/archive/author-portrait.png'],
-    'poems-index' => ['/poems', '/poems', 'website', '/media/archive/author-portrait.png'],
-    'poems-show' => ['/poems/alif', '/poems/alif', 'website', '/media/archive/author-portrait.png'],
+    'articles' => ['/articles', '/articles', 'website', '/media/theme/og-share.jpg'],
+    'article-show' => ['/articles/demagoguery', '/articles/demagoguery', 'article', '/media/theme/og-share.jpg'],
+    'essay' => ['/essays/taqdimat', '/essays/taqdimat', 'article', '/media/theme/og-share.jpg'],
+    'poems-index' => ['/poems', '/poems', 'website', '/media/theme/og-share.jpg'],
+    'poems-show' => ['/poems/alif', '/poems/alif', 'website', '/media/theme/og-share.jpg'],
     'artworks' => ['/artworks', '/artworks', 'website', '/media/artworks/artwork-01.png'],
     'ai-portraits' => ['/ai-portraits', '/ai-portraits', 'website', '/media/ai-portraits/portrait-01.png'],
-    'interviews' => ['/interviews', '/interviews', 'website', '/media/archive/author-portrait.png'],
-    'contact' => ['/contact', '/contact', 'website', '/media/archive/author-portrait.png'],
-    'privacy' => ['/privacy', '/privacy', 'website', '/media/archive/author-portrait.png'],
+    'interviews' => ['/interviews', '/interviews', 'website', '/media/theme/og-share.jpg'],
+    'contact' => ['/contact', '/contact', 'website', '/media/theme/og-share.jpg'],
+    'privacy' => ['/privacy', '/privacy', 'website', '/media/theme/og-share.jpg'],
 ]);
+
+it('ships a WhatsApp-ready 1200x630 progressive JPEG share image under 300 KB and emits og:image:secure_url on HTTPS', function (): void {
+    $shareImage = public_path('media/theme/og-share.jpg');
+    expect(is_file($shareImage))->toBeTrue()
+        ->and(filesize($shareImage))->toBeGreaterThan(0)
+        ->and(filesize($shareImage))->toBeLessThan(300 * 1024);
+
+    $dimensions = getimagesize($shareImage);
+    expect($dimensions)->not->toBeFalse()
+        ->and($dimensions[0])->toBe(1200)
+        ->and($dimensions[1])->toBe(630);
+
+    config()->set('app.url', 'https://abdulkarimshowaiter.me/');
+    $html = (string) $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('<meta property="og:image" content="https://abdulkarimshowaiter.me/media/theme/og-share.jpg">')
+        ->toContain('<meta property="og:image:secure_url" content="https://abdulkarimshowaiter.me/media/theme/og-share.jpg">')
+        ->toContain('<meta property="og:image:width" content="1200">')
+        ->toContain('<meta property="og:image:height" content="630">');
+});
 
 it('builds canonical and OpenGraph URLs from configured APP_URL regardless of incoming request host', function (): void {
     $this->artisan('archive:sync')->assertSuccessful();

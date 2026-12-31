@@ -11,6 +11,10 @@
 @section('og_description', 'لوحات فنية تشكيلية من إبداع الطبيب الشاعر الفنان د. عبد الكريم الشويطر.')
 @if ($items !== [])
     @section('og_image', $canonicalBase.$items[0]->imagePath)
+    @section('og_image_type', $items[0]->imageMimeType())
+    @section('og_image_width', '440')
+    @section('og_image_height', '585')
+    @section('og_image_alt', $items[0]->label.' - د. عبد الكريم الشويطر')
 @endif
 
 @push('structured_data')

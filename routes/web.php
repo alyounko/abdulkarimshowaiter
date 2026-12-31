@@ -23,6 +23,8 @@ use Src\Archive\Infrastructure\Http\Controller\InterviewsController;
 use Src\Archive\Infrastructure\Http\Controller\LegacyRedirectController;
 use Src\Archive\Infrastructure\Http\Controller\LegacyWritingsFeedApiController;
 use Src\Archive\Infrastructure\Http\Controller\LiteratureHubController;
+use Src\Archive\Infrastructure\Http\Controller\LlmsFullTxtController;
+use Src\Archive\Infrastructure\Http\Controller\LlmsTxtController;
 use Src\Archive\Infrastructure\Http\Controller\PoetryAnthologyController;
 use Src\Archive\Infrastructure\Http\Controller\PoetryLetterController;
 use Src\Archive\Infrastructure\Http\Controller\PrivacyPolicyController;
@@ -91,6 +93,14 @@ Route::get('/sitemap.xml', SitemapController::class)
 Route::get('/robots.txt', RobotsController::class)
     ->withoutMiddleware($statelessJsonExcludedMiddleware)
     ->name('archive.robots');
+
+Route::get('/llms.txt', LlmsTxtController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.llms');
+
+Route::get('/llms-full.txt', LlmsFullTxtController::class)
+    ->withoutMiddleware($statelessJsonExcludedMiddleware)
+    ->name('archive.llms_full');
 
 Route::get('/index.php', [LegacyRedirectController::class, 'index'])
     ->name('archive.legacy.index');

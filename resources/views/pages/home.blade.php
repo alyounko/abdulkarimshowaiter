@@ -22,7 +22,11 @@
 @section('canonical', $canonicalBase.'/')
 @section('og_title', 'د. عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي')
 @section('og_description', 'موقع الدكتور عبد الكريم الشويطر - طبيب وشاعر وفنان تشكيلي يمني. كتب، دواوين شعر، مقالات، ولوحات فنية.')
-@section('og_image', $canonicalBase.$portraitFallbackPath)
+@section('og_image', $canonicalBase.'/media/theme/og-share.jpg')
+@section('og_image_type', 'image/jpeg')
+@section('og_image_width', '1200')
+@section('og_image_height', '630')
+@section('og_image_alt', 'د. عبد الكريم الشويطر — الطبيب والأديب')
 @section('body_class', 'home-page')
 
 @push('head')

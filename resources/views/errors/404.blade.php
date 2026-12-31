@@ -2,10 +2,11 @@
 
 @section('title', 'الصفحة غير موجودة | موقع د. عبد الكريم الشويطر')
 @section('meta_description', 'الصفحة المطلوبة غير متوفرة في موقع الدكتور عبد الكريم الشويطر.')
+@section('robots', 'noindex, nofollow')
 @section('body_class', 'error-page')
 
 @section('content')
-    <main class="error-page-section" role="main">
+    <div class="error-page-section">
         <div class="container d-flex justify-content-center">
             <section class="error-card" aria-labelledby="error-heading">
                 <p class="error-code" aria-hidden="true">404</p>
@@ -26,5 +27,5 @@
                 </div>
             </section>
         </div>
-    </main>
+    </div>
 @endsection
