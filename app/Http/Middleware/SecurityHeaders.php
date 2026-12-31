@@ -26,6 +26,8 @@ final class SecurityHeaders
     private const array CSP_DIRECTIVES = [
         'default-src' => ["'self'"],
         'script-src' => ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+        'worker-src' => ["'self'", 'blob:', 'https://cdn.jsdelivr.net'],
+        'connect-src' => ["'self'", 'https://cdn.jsdelivr.net'],
         'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net'],
         'font-src' => ["'self'", 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'data:'],
         'img-src' => ["'self'", 'data:', 'https://img.youtube.com'],
@@ -63,7 +65,8 @@ final class SecurityHeaders
             $directives['style-src'][] = $localViteOrigin;
             $directives['font-src'][] = $localViteOrigin;
             $directives['img-src'][] = $localViteOrigin;
-            $directives['connect-src'] = ["'self'", $localViteOrigin, $wsOrigin];
+            $directives['connect-src'][] = $localViteOrigin;
+            $directives['connect-src'][] = $wsOrigin;
         }
 
         $parts = [];

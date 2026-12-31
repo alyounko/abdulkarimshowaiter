@@ -40,42 +40,107 @@
     @stack('structured_data')
 </head>
 <body>
-    <div class="reader-toolbar">
+    <header class="reader-toolbar" id="readerToolbar">
         <div class="toolbar-right">
             <a href="{{ $publication->backPath() }}" class="btn-toolbar-action" aria-label="{{ $publication->backAriaLabel() }}">
-                <i class="fas fa-arrow-right"></i>
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
                 <span class="toolbar-label">العودة</span>
             </a>
-            <span class="toolbar-divider"></span>
+            <span class="toolbar-divider" aria-hidden="true"></span>
             <span class="toolbar-title">{{ $publication->title }}</span>
         </div>
+
+        <div class="toolbar-center" id="readerDesktopControls" aria-label="التحكم في القراءة">
+            <div class="reader-control-group">
+                <button type="button" class="btn-toolbar-icon" data-reader-action="prev" aria-label="الصفحة السابقة" disabled>
+                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </button>
+                <span class="reader-page-indicator" id="desktopPageIndicator" aria-live="polite">— / —</span>
+                <button type="button" class="btn-toolbar-icon" data-reader-action="next" aria-label="الصفحة التالية" disabled>
+                    <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                </button>
+            </div>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <div class="reader-control-group">
+                <button type="button" class="btn-toolbar-icon" data-reader-action="zoom-out" aria-label="تصغير" disabled>
+                    <i class="fas fa-magnifying-glass-minus" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-toolbar-zoom" data-reader-action="zoom-reset" id="desktopZoomLabel" aria-label="ملاءمة عرض الصفحة" disabled>
+                    ملاءمة
+                </button>
+                <button type="button" class="btn-toolbar-icon" data-reader-action="zoom-in" aria-label="تكبير" disabled>
+                    <i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
         <div class="toolbar-left">
             <a href="{{ $publication->downloadPath() }}" class="btn-toolbar-action" download="{{ $publication->downloadFilename() }}" data-pdf-download data-download-title="{{ $publication->title }}" data-download-size="{{ $publication->formattedPdfSize() ?? '' }}" aria-label="تنزيل {{ $publication->title }}">
                 <i class="fas fa-download" aria-hidden="true"></i>
                 <span class="toolbar-label">تنزيل</span>
             </a>
         </div>
-    </div>
 
-    <div class="reader-loading" id="loading">
-        <div class="spinner-border text-warning" role="status">
-            <span class="visually-hidden">جاري التحميل...</span>
+        <div class="reader-progress-track" aria-hidden="true">
+            <div class="reader-progress-bar" id="readerProgressBar"></div>
         </div>
-        <p class="mt-2 text-muted">جاري تحميل الكتاب...</p>
+    </header>
+
+    <div class="reader-loading" id="loading" role="status" aria-live="polite">
+        <div class="reader-loading-card">
+            <div class="spinner-border text-warning" aria-hidden="true"></div>
+            <p class="reader-loading-text mt-3 mb-1" id="loadingStatus">جاري تهيئة الكتاب وتدفق الصفحة الأولى...</p>
+            @if ($publication->formattedPdfSize() !== null)
+                <p class="reader-loading-meta mb-0">الحجم الكلي: {{ $publication->formattedPdfSize() }} &bull; عرض تدريجي صفحة بصفحة</p>
+            @endif
+        </div>
     </div>
 
-    <div class="reader-container" id="readerContainer">
-        <iframe src="{{ $publication->pdfPath }}" id="pdfFrame" title="عرض {{ $publication->title }}"></iframe>
+    <main class="reader-container" id="readerContainer" data-pdf-url="{{ $publication->pdfPath }}" data-pdf-title="{{ $publication->title }}">
+        <div class="reader-stage" id="readerStage" aria-label="صفحات {{ $publication->title }}"></div>
+
+        <noscript>
+            <iframe src="{{ $publication->pdfPath }}" id="pdfFrame" title="عرض {{ $publication->title }}"></iframe>
+        </noscript>
+
         <div class="reader-fallback" id="readerFallback" style="display:none;">
-            <i class="fas fa-file-pdf fa-3x text-danger mb-3"></i>
-            <p class="text-white mb-3">لا يمكن عرض الكتاب في المتصفح</p>
-            <a href="{{ $publication->downloadPath() }}" class="btn btn-warning px-4 py-2 rounded-pill" download="{{ $publication->downloadFilename() }}" data-pdf-download data-download-title="{{ $publication->title }}" data-download-size="{{ $publication->formattedPdfSize() ?? '' }}">
-                <i class="fas fa-download ms-2" aria-hidden="true"></i> تحميل الكتاب
-            </a>
-            <a href="{{ $publication->pdfPath }}" class="btn btn-outline-light px-4 py-2 rounded-pill ms-2" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-external-link-alt ms-2"></i> فتح في نافذة جديدة
-            </a>
+            <i class="fas fa-file-pdf fa-3x text-warning mb-3" aria-hidden="true"></i>
+            <p class="text-white mb-2 fs-5">تعذّر عرض الكتاب داخل المتصفح</p>
+            <p class="reader-fallback-hint mb-4">يمكنك تنزيل نسخة PDF مباشرة أو فتحها في نافذة جديدة.</p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <a href="{{ $publication->downloadPath() }}" class="btn btn-warning px-4 py-2 rounded-pill fw-semibold" download="{{ $publication->downloadFilename() }}" data-pdf-download data-download-title="{{ $publication->title }}" data-download-size="{{ $publication->formattedPdfSize() ?? '' }}">
+                    <i class="fas fa-download ms-2" aria-hidden="true"></i> تحميل الكتاب
+                </a>
+                <a href="{{ $publication->pdfPath }}" class="btn btn-outline-light px-4 py-2 rounded-pill" target="_blank" rel="noopener noreferrer">
+                    <i class="fas fa-external-link-alt ms-2" aria-hidden="true"></i> فتح في نافذة جديدة
+                </a>
+            </div>
         </div>
-    </div>
+    </main>
+
+    <!-- Mobile thumb-reach controls (hidden on desktop where top toolbar holds them) -->
+    <nav class="reader-mobile-bar" id="readerMobileBar" aria-label="أدوات القراءة للهاتف">
+        <div class="reader-control-group">
+            <button type="button" class="btn-toolbar-icon" data-reader-action="prev" aria-label="الصفحة السابقة" disabled>
+                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            <span class="reader-page-indicator" id="mobilePageIndicator" aria-live="polite">— / —</span>
+            <button type="button" class="btn-toolbar-icon" data-reader-action="next" aria-label="الصفحة التالية" disabled>
+                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+            </button>
+        </div>
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <div class="reader-control-group">
+            <button type="button" class="btn-toolbar-icon" data-reader-action="zoom-out" aria-label="تصغير" disabled>
+                <i class="fas fa-magnifying-glass-minus" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn-toolbar-zoom" data-reader-action="zoom-reset" id="mobileZoomLabel" aria-label="ملاءمة عرض الصفحة" disabled>
+                ملاءمة
+            </button>
+            <button type="button" class="btn-toolbar-icon" data-reader-action="zoom-in" aria-label="تكبير" disabled>
+                <i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
 </body>
 </html>

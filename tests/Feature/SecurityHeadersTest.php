@@ -32,6 +32,8 @@ it('sets a Content-Security-Policy safe for the same-origin PDF reader and YouTu
     expect($directives)->toContain(
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+        "worker-src 'self' blob: https://cdn.jsdelivr.net",
+        "connect-src 'self' https://cdn.jsdelivr.net",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
         "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:",
         "img-src 'self' data: https://img.youtube.com",
@@ -76,7 +78,7 @@ it('allows the loopback Vite dev server origin in CSP only during local hot-relo
         expect($localCsp)
             ->toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net http://127.0.0.1:5173")
             ->toContain("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net http://127.0.0.1:5173")
-            ->toContain("connect-src 'self' http://127.0.0.1:5173 ws://127.0.0.1:5173");
+            ->toContain("connect-src 'self' https://cdn.jsdelivr.net http://127.0.0.1:5173 ws://127.0.0.1:5173");
 
         // In production, even if a stray public/hot exists, CSP never relaxes.
         $this->app['env'] = 'production';

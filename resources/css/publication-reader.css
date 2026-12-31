@@ -1,29 +1,51 @@
+:root {
+    --reader-bg: #26201c;
+    --reader-surface: #332a24;
+    --reader-walnut: #5c4033;
+    --reader-walnut-light: #7a5a3a;
+    --reader-brass: #c19b6c;
+    --reader-ink-light: #f3eadf;
+    --reader-muted: rgba(243, 234, 223, 0.72);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+html,
 body {
+    height: 100%;
+    width: 100%;
+    background: var(--reader-bg);
     font-family: 'Tajawal', sans-serif;
-    background: #3a3a3a;
+    color: var(--reader-ink-light);
     overflow: hidden;
-    height: 100vh;
+    overscroll-behavior: none;
 }
 
+body {
+    height: 100dvh;
+}
+
+/* =====================================================
+   TOP TOOLBAR
+   ===================================================== */
 .reader-toolbar {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     height: 56px;
-    background: linear-gradient(135deg, #5c4033, #7a5a3a);
+    background: linear-gradient(135deg, var(--reader-walnut), var(--reader-walnut-light));
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 1rem;
+    padding: 0 0.85rem;
     z-index: 1000;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
     gap: 0.5rem;
 }
 
@@ -32,15 +54,30 @@ body {
 .toolbar-left {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.toolbar-right {
+    flex: 1 1 0;
+}
+
+.toolbar-center {
+    flex: 0 0 auto;
+    justify-content: center;
+}
+
+.toolbar-left {
+    flex: 1 1 0;
+    justify-content: flex-end;
 }
 
 .toolbar-title {
-    color: #e8dfd2;
+    color: var(--reader-ink-light);
     font-family: 'Amiri', serif;
-    font-size: 1rem;
-    font-weight: 600;
-    max-width: 300px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    max-width: 280px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -48,30 +85,33 @@ body {
 
 .toolbar-divider {
     width: 1px;
-    height: 24px;
-    background: rgba(255, 255, 255, 0.2);
-    margin: 0 0.25rem;
+    height: 22px;
+    background: rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
 }
 
 .toolbar-label {
-    color: #e8dfd2;
-    font-size: 0.85rem;
+    color: var(--reader-ink-light);
+    font-size: 0.86rem;
+    font-weight: 600;
 }
 
 .btn-toolbar-action {
-    color: #e8dfd2;
+    color: var(--reader-ink-light);
     text-decoration: none;
-    padding: 0.4rem 0.8rem;
-    border-radius: 8px;
-    display: flex;
+    padding: 0.42rem 0.78rem;
+    border-radius: 9px;
+    display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    font-size: 0.85rem;
-    transition: background 0.2s ease;
+    gap: 0.38rem;
+    font-size: 0.86rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
 }
 
 .btn-toolbar-action:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.16);
     color: #fff;
 }
 
@@ -80,7 +120,7 @@ body {
 }
 
 .btn-toolbar-action.is-downloading {
-    background: rgba(193, 155, 108, 0.28);
+    background: rgba(193, 155, 108, 0.3);
     color: #fff;
 }
 
@@ -89,30 +129,214 @@ body {
     text-align: center;
 }
 
+.reader-control-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.btn-toolbar-icon,
+.btn-toolbar-zoom {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--reader-ink-light);
+    border-radius: 8px;
+    height: 34px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.82rem;
+    transition: background-color 140ms ease, transform 140ms var(--ease-out), opacity 140ms ease;
+}
+
+.btn-toolbar-icon {
+    width: 34px;
+}
+
+.btn-toolbar-zoom {
+    padding: 0 0.65rem;
+    min-width: 56px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.btn-toolbar-icon:hover:not(:disabled),
+.btn-toolbar-zoom:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+.btn-toolbar-icon:active:not(:disabled),
+.btn-toolbar-zoom:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.btn-toolbar-icon:disabled,
+.btn-toolbar-zoom:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.reader-page-indicator {
+    min-width: 72px;
+    text-align: center;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--reader-ink-light);
+    font-variant-numeric: tabular-nums;
+    padding: 0 0.25rem;
+    white-space: nowrap;
+}
+
+/* Progress Hairline attached cleanly under toolbar */
+.reader-progress-track {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    height: 2.5px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.reader-progress-bar {
+    height: 100%;
+    width: 100%;
+    background: var(--reader-brass);
+    transform-origin: right center;
+    transform: scaleX(0);
+    transition: transform 220ms var(--ease-out), opacity 300ms ease;
+}
+
+.reader-progress-bar.is-done {
+    opacity: 0;
+}
+
+/* =====================================================
+   SCROLLABLE READER STAGE (PDF.js Pages)
+   ===================================================== */
 .reader-container {
     position: fixed;
     top: 56px;
     left: 0;
     right: 0;
     bottom: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--reader-bg);
+    overscroll-behavior: contain;
 }
 
 .reader-container iframe {
     width: 100%;
     height: 100%;
     border: none;
+    display: block;
 }
 
+.reader-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: safe center;
+    gap: 1rem;
+    padding: 1.25rem 0.75rem 2.5rem;
+    min-height: 100%;
+    width: 100%;
+}
+
+.pdf-page-slot {
+    position: relative;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+    overflow: hidden;
+    flex-shrink: 0;
+    max-width: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pdf-page-slot.is-loading {
+    background: linear-gradient(180deg, #faf6ef 0%, #f1e9dc 100%);
+}
+
+.pdf-page-slot canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.pdf-page-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    color: #7c6b5e;
+    font-size: 0.85rem;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.pdf-page-slot.is-rendered .pdf-page-placeholder {
+    display: none;
+}
+
+.pdf-page-badge {
+    position: absolute;
+    bottom: 0.5rem;
+    left: 0.65rem;
+    background: rgba(38, 32, 28, 0.72);
+    color: #f3eadf;
+    font-size: 0.72rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+/* =====================================================
+   LOADING & FALLBACK STATES
+   ===================================================== */
 .reader-loading {
     position: fixed;
     inset: 0;
     top: 56px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: #3a3a3a;
+    background: rgba(38, 32, 28, 0.94);
     z-index: 500;
+    padding: 1.5rem;
+    transition: opacity 220ms var(--ease-out);
+}
+
+.reader-loading.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.reader-loading-card {
+    text-align: center;
+    max-width: 340px;
+}
+
+.reader-loading-text {
+    color: var(--reader-ink-light);
+    font-size: 0.98rem;
+    font-weight: 500;
+}
+
+.reader-loading-meta {
+    color: var(--reader-muted);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .reader-fallback {
@@ -123,46 +347,148 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: #3a3a3a;
+    text-align: center;
+    padding: 1.5rem;
+    background: var(--reader-bg);
     z-index: 400;
 }
 
-@media (max-width: 768px) {
-    .reader-toolbar {
-        height: 56px;
-        padding: 0 0.75rem;
-        gap: 0.4rem;
+.reader-fallback-hint {
+    color: var(--reader-muted);
+    font-size: 0.92rem;
+    max-width: 340px;
+}
+
+/* =====================================================
+   MOBILE BOTTOM CONTROL BAR
+   ===================================================== */
+.reader-mobile-bar {
+    display: none;
+}
+
+@media (max-width: 820px) {
+    .toolbar-center {
+        display: none;
+    }
+
+    .toolbar-right {
+        flex: 1 1 auto;
+    }
+
+    .toolbar-left {
+        flex: 0 0 auto;
     }
 
     .toolbar-title {
-        display: none;
-    }
-
-    .toolbar-divider {
-        display: none;
+        max-width: 170px;
+        font-size: 0.94rem;
     }
 
     .reader-container {
-        top: 56px;
+        bottom: 58px;
+    }
+
+    .reader-stage {
+        padding: 0.75rem 0.5rem 1.25rem;
+        gap: 0.75rem;
+    }
+
+    .reader-mobile-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 58px;
+        background: rgba(45, 35, 29, 0.96);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-top: 1px solid rgba(193, 155, 108, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        padding: 0 0.75rem;
+        z-index: 950;
     }
 }
 
-/* Forced mobile view (view switcher) — media queries don't fire here */
+@media (max-width: 420px) {
+    .toolbar-title {
+        max-width: 120px;
+    }
+
+    .btn-toolbar-action {
+        padding: 0.4rem 0.6rem;
+    }
+}
+
+/* =====================================================
+   FORCED MOBILE VIEW (View Switcher — 414px centered column)
+   ===================================================== */
+html.view-mobile {
+    background: #17120f;
+}
+
 html.view-mobile .reader-toolbar {
-    height: 56px;
-    padding: 0 0.75rem;
-    gap: 0.4rem;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(414px, 100vw);
+    padding: 0 0.65rem;
+}
+
+html.view-mobile .toolbar-center {
+    display: none;
+}
+
+html.view-mobile .toolbar-right {
+    flex: 1 1 auto;
+}
+
+html.view-mobile .toolbar-left {
+    flex: 0 0 auto;
 }
 
 html.view-mobile .toolbar-title {
-    display: none;
-}
-
-html.view-mobile .toolbar-divider {
-    display: none;
+    max-width: 145px;
+    font-size: 0.92rem;
 }
 
 html.view-mobile .reader-container {
+    top: 56px;
+    bottom: 58px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(414px, 100vw);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
+}
+
+html.view-mobile .reader-stage {
+    padding: 0.75rem 0.5rem 1.25rem;
+    gap: 0.75rem;
+}
+
+html.view-mobile .reader-mobile-bar {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(414px, 100vw);
+    bottom: 0;
+    height: 58px;
+    background: rgba(45, 35, 29, 0.96);
+    border-top: 1px solid rgba(193, 155, 108, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0 0.75rem;
+    z-index: 950;
+}
+
+html.view-mobile .reader-loading,
+html.view-mobile .reader-fallback {
     top: 56px;
     left: 50%;
     right: auto;
@@ -170,17 +496,9 @@ html.view-mobile .reader-container {
     width: min(414px, 100vw);
 }
 
-html.view-mobile .reader-container iframe {
-    width: 100%;
-    height: 100%;
-}
-
-html.view-mobile .reader-loading,
-html.view-mobile .reader-fallback {
-    top: 56px;
-}
-
-/* Archival Download Toast (standalone PDF reader) */
+/* =====================================================
+   ARCHIVAL DOWNLOAD TOAST (standalone PDF reader)
+   ===================================================== */
 .archive-sr-only {
     position: absolute;
     width: 1px;
@@ -195,7 +513,7 @@ html.view-mobile .reader-fallback {
 
 .archive-toast-region {
     position: fixed;
-    inset: auto auto 1.25rem 1.25rem;
+    inset: auto auto 4.5rem 1rem;
     margin: 0;
     padding: 0;
     border: none;
@@ -204,9 +522,14 @@ html.view-mobile .reader-fallback {
     display: flex;
     flex-direction: column-reverse;
     gap: 0.65rem;
-    width: min(360px, calc(100vw - 2rem));
+    width: min(350px, calc(100vw - 2rem));
     z-index: 1100;
     pointer-events: none;
+}
+
+html.view-mobile .archive-toast-region {
+    left: max(0.75rem, calc(50% - 207px + 0.75rem));
+    width: min(340px, calc(min(414px, 100vw) - 1.5rem));
 }
 
 .archive-toast-region[popover]:not(:popover-open) {
@@ -325,10 +648,12 @@ html.view-mobile .reader-fallback {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .archive-toast {
+    .archive-toast,
+    .reader-loading {
         transform: none;
         transition: opacity 150ms ease;
     }
+
     .archive-toast-progress {
         animation: none;
     }

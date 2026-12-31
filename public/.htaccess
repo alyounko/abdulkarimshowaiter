@@ -36,6 +36,11 @@
     RewriteRule ^ index.php [L]
 </IfModule>
 
+# Ensure ES module workers (.mjs) always serve with a valid JavaScript MIME type
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+</IfModule>
+
 # Static asset compression, immutable caching, and baseline security headers
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json application/xml image/svg+xml font/ttf font/woff font/woff2
