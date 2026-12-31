@@ -39,7 +39,7 @@
                     <picture>
                         <source srcset="{{ $profile->portraitWebpPath }}" type="image/webp">
                         <source srcset="{{ $profile->portraitFallbackPath }}" type="image/png">
-                        <img src="{{ $profile->portraitFallbackPath }}" alt="{{ $profile->portraitAlt }}" class="about-photo shadow-lg" loading="lazy">
+                        <img src="{{ $profile->portraitFallbackPath }}" alt="{{ $profile->portraitAlt }}" width="640" height="960" class="about-photo shadow-lg" decoding="async">
                     </picture>
                 </div>
             </div>

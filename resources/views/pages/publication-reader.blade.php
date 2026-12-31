@@ -31,6 +31,7 @@
     <meta name="twitter:image" content="{{ $coverImageUrl }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -49,8 +50,8 @@
             <span class="toolbar-title">{{ $publication->title }}</span>
         </div>
         <div class="toolbar-left">
-            <a href="{{ $publication->downloadPath() }}" class="btn-toolbar-action" download="{{ $publication->downloadFilename() }}" aria-label="تنزيل {{ $publication->title }}">
-                <i class="fas fa-download"></i>
+            <a href="{{ $publication->downloadPath() }}" class="btn-toolbar-action" download="{{ $publication->downloadFilename() }}" data-pdf-download data-download-title="{{ $publication->title }}" data-download-size="{{ $publication->formattedPdfSize() ?? '' }}" aria-label="تنزيل {{ $publication->title }}">
+                <i class="fas fa-download" aria-hidden="true"></i>
                 <span class="toolbar-label">تنزيل</span>
             </a>
         </div>
@@ -68,8 +69,8 @@
         <div class="reader-fallback" id="readerFallback" style="display:none;">
             <i class="fas fa-file-pdf fa-3x text-danger mb-3"></i>
             <p class="text-white mb-3">لا يمكن عرض الكتاب في المتصفح</p>
-            <a href="{{ $publication->downloadPath() }}" class="btn btn-warning px-4 py-2 rounded-pill" download="{{ $publication->downloadFilename() }}">
-                <i class="fas fa-download ms-2"></i> تحميل الكتاب
+            <a href="{{ $publication->downloadPath() }}" class="btn btn-warning px-4 py-2 rounded-pill" download="{{ $publication->downloadFilename() }}" data-pdf-download data-download-title="{{ $publication->title }}" data-download-size="{{ $publication->formattedPdfSize() ?? '' }}">
+                <i class="fas fa-download ms-2" aria-hidden="true"></i> تحميل الكتاب
             </a>
             <a href="{{ $publication->pdfPath }}" class="btn btn-outline-light px-4 py-2 rounded-pill ms-2" target="_blank" rel="noopener noreferrer">
                 <i class="fas fa-external-link-alt ms-2"></i> فتح في نافذة جديدة

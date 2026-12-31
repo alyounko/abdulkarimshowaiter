@@ -7,7 +7,7 @@
             <picture>
                 <source srcset="/media/theme/logo.webp" type="image/webp">
                 <source srcset="/media/theme/logo.png" type="image/png">
-                <img src="/media/theme/logo.png" alt="شعار الموقع" height="45" width="45" style="border-radius:8px;" loading="lazy">
+                <img src="/media/theme/logo.png" alt="شعار الموقع" height="45" width="45" style="border-radius:8px;" loading="lazy" decoding="async">
             </picture>
         </div>
     </div>

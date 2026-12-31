@@ -1,13 +1,15 @@
 /**
- * Shared client-side utilities ported from legacy main.js, lazy-load.js,
- * search.js, and view-switcher.js for every public page.
+ * Shared client-side utilities for every public page:
+ * batched scroll reveal, navbar state, lazy backgrounds,
+ * instant zero-reload view switcher, global search, and PDF download toasts.
  */
 
+import { initDownloadToasts } from './download-toast.js';
 import { initGlobalSearch } from './search.js';
 
 function initScrollReveal() {
     const cards = document.querySelectorAll(
-        '.article-card, .letter-card, .hub-card, .interview-card, .artwork-card, .book-card, .diwan-card, .about-wrapper, .privacy-panel, .contact-card, .poems-hub-wrapper',
+        '.article-card, .letter-card, .hub-card, .interview-card, .artwork-card, .book-card, .diwan-card, .about-wrapper, .contact-card, .poems-hub-wrapper',
     );
     if (!cards.length || !('IntersectionObserver' in window)) {
         return;
@@ -17,16 +19,26 @@ function initScrollReveal() {
         return;
     }
 
-    const reveal = (el) => {
-        el.style.opacity = '1';
-        el.style.transform = 'translateY(0)';
-    };
+    const preloadBoundary = window.innerHeight + 200;
+
+    // Batch all layout reads first to avoid read/write layout thrashing
+    const belowFold = [];
+    cards.forEach((card) => {
+        if (card.getBoundingClientRect().top > preloadBoundary) {
+            belowFold.push(card);
+        }
+    });
+
+    if (!belowFold.length) {
+        return;
+    }
 
     const observer = new IntersectionObserver(
         (entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting) {
-                    reveal(entry.target);
+                    entry.target.classList.remove('is-reveal-pending');
+                    entry.target.classList.add('is-revealed');
                     observer.unobserve(entry.target);
                 }
             });
@@ -34,15 +46,9 @@ function initScrollReveal() {
         { rootMargin: '200px 0px', threshold: 0.01 },
     );
 
-    const preloadBoundary = window.innerHeight + 200;
-    cards.forEach((card) => {
-        const rect = card.getBoundingClientRect();
-        if (rect.top <= preloadBoundary) {
-            return;
-        }
-        card.style.opacity = '0';
-        card.style.transform = 'translateY(20px)';
-        card.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+    // Batch all DOM writes together after reads
+    belowFold.forEach((card) => {
+        card.classList.add('is-reveal-pending');
         observer.observe(card);
     });
 }
@@ -124,55 +130,131 @@ function initBgLazyLoad() {
     lazyEls.forEach((el) => observer.observe(el));
 }
 
+function detectNaturalView() {
+    const root = document.documentElement;
+    // When viewport meta is forced to width=1140 on a phone, window.innerWidth reports 1140.
+    // Rely on coarse pointer + physical screen width so phones always know their natural view is 'mobile'.
+    const coarsePointer = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const physicalShortSide = Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight);
+
+    if (coarsePointer && physicalShortSide <= 768) {
+        return 'mobile';
+    }
+
+    if (root.classList.contains('view-desktop') && physicalShortSide <= 768) {
+        return 'mobile';
+    }
+
+    return window.innerWidth <= 768 ? 'mobile' : 'desktop';
+}
+
 function initViewSwitcher() {
     const STORAGE_KEY = 'site-view-mode';
     const fab = document.getElementById('viewFab');
     const panel = document.getElementById('viewPanel');
     const closeBtn = document.getElementById('viewPanelClose');
     const options = document.querySelectorAll('.view-option');
+    const root = document.documentElement;
+    const viewportEl = document.querySelector('meta[name="viewport"]');
 
     if (!fab || !panel) {
         return;
     }
 
-    const isMobileDevice = () => window.innerWidth <= 768;
-    const naturalView = () => (isMobileDevice() ? 'mobile' : 'desktop');
-
     const getCurrentView = () => {
-        const param = new URLSearchParams(window.location.search).get('view');
-        if (param === 'mobile' || param === 'desktop') {
-            return param;
-        }
-        const root = document.documentElement;
         if (root.classList.contains('view-mobile')) {
             return 'mobile';
         }
         if (root.classList.contains('view-desktop')) {
             return 'desktop';
         }
+        const param = new URLSearchParams(window.location.search).get('view');
+        if (param === 'mobile' || param === 'desktop') {
+            return param;
+        }
         return null;
-    };
-
-    const buildUrl = (view) => {
-        const url = new URL(window.location.href);
-        url.searchParams.set('view', view);
-        return url.toString();
     };
 
     const setActiveOption = (view) => {
         options.forEach((opt) => {
-            opt.classList.toggle('active', opt.getAttribute('data-view') === view);
+            const isActive = opt.getAttribute('data-view') === view;
+            opt.classList.toggle('active', isActive);
+            opt.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
     };
 
     const openPanel = () => {
         panel.classList.add('show');
         fab.classList.add('active');
+        fab.setAttribute('aria-expanded', 'true');
     };
 
     const closePanel = () => {
         panel.classList.remove('show');
         fab.classList.remove('active');
+        fab.setAttribute('aria-expanded', 'false');
+    };
+
+    const persistSessionMode = (mode) => {
+        const syncUrl = new URL(window.location.href);
+        syncUrl.searchParams.set('view', mode);
+
+        fetch(syncUrl.toString(), {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'X-View-Mode-Sync': '1',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        }).catch(() => {
+            // Silent fallback: client-side class + localStorage already applied
+        });
+    };
+
+    const applyViewInstantly = (targetView) => {
+        const natural = detectNaturalView();
+        const isOverride = targetView !== natural;
+
+        root.classList.toggle('view-mobile', isOverride && targetView === 'mobile');
+        root.classList.toggle('view-desktop', isOverride && targetView === 'desktop');
+
+        if (viewportEl) {
+            viewportEl.setAttribute(
+                'content',
+                isOverride && targetView === 'desktop'
+                    ? 'width=1140'
+                    : 'width=device-width, initial-scale=1.0',
+            );
+        }
+
+        // Collapse mobile nav drawer if switching away from mobile view
+        const collapseEl = document.querySelector('.navbar-collapse.show');
+        if (collapseEl && targetView === 'desktop') {
+            window.bootstrap?.Collapse?.getInstance(collapseEl)?.hide();
+        }
+
+        try {
+            if (isOverride) {
+                localStorage.setItem(STORAGE_KEY, targetView);
+            } else {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        } catch {
+            // Ignore storage restrictions
+        }
+
+        // Keep address bar clean (remove any stale ?view= query param without reloading)
+        const currentUrl = new URL(window.location.href);
+        if (currentUrl.searchParams.has('view')) {
+            currentUrl.searchParams.delete('view');
+            window.history.replaceState(null, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+        }
+
+        setActiveOption(targetView);
+        persistSessionMode(isOverride ? targetView : 'natural');
+
+        // Notify listeners (e.g. scroll progress fallback) that geometry changed
+        window.dispatchEvent(new Event('resize'));
     };
 
     const urlParam = new URLSearchParams(window.location.search).get('view');
@@ -190,8 +272,9 @@ function initViewSwitcher() {
         }
     }
 
-    const currentView = getCurrentView() || naturalView();
+    const currentView = getCurrentView() || detectNaturalView();
     setActiveOption(currentView);
+    fab.setAttribute('aria-expanded', 'false');
 
     fab.addEventListener('click', () => {
         if (panel.classList.contains('show')) {
@@ -224,22 +307,7 @@ function initViewSwitcher() {
                 return;
             }
             closePanel();
-
-            if (view !== naturalView()) {
-                try {
-                    localStorage.setItem(STORAGE_KEY, view);
-                } catch {
-                    // Ignore storage restrictions
-                }
-                window.location.href = buildUrl(view);
-            } else {
-                try {
-                    localStorage.removeItem(STORAGE_KEY);
-                } catch {
-                    // Ignore storage restrictions
-                }
-                window.location.href = buildUrl('natural');
-            }
+            applyViewInstantly(view);
         });
     });
 }
@@ -264,8 +332,13 @@ function initNavbarScrollState() {
         return;
     }
 
+    let isScrolled = false;
     const update = () => {
-        navbar.classList.toggle('navbar-scrolled', window.scrollY > 20);
+        const next = window.scrollY > 20;
+        if (next !== isScrolled) {
+            isScrolled = next;
+            navbar.classList.toggle('navbar-scrolled', next);
+        }
     };
 
     window.addEventListener('scroll', update, { passive: true });
@@ -280,5 +353,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initBgLazyLoad();
     initViewSwitcher();
     initGlobalSearch();
+    initDownloadToasts();
     initBackButton();
 });

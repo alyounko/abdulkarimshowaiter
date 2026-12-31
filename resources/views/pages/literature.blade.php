@@ -41,7 +41,7 @@
                             <picture>
                                 <source srcset="{{ $section['webp'] }}" type="image/webp">
                                 <source srcset="{{ $section['jpg'] }}" type="image/jpeg">
-                                <img src="{{ $section['jpg'] }}" alt="{{ $section['title'] }}" class="hub-card-photo" loading="lazy">
+                                <img src="{{ $section['jpg'] }}" alt="{{ $section['title'] }}" width="600" height="400" class="hub-card-photo" decoding="async">
                             </picture>
                             <div class="hub-card-overlay" aria-hidden="true"></div>
                         </div>

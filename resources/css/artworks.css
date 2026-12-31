@@ -43,6 +43,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Defer layout & paint for off-screen gallery cards (items 9..77) */
+#artworks-grid > :nth-child(n + 9) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 340px;
+}
+
 /* Artwork Cards */
 .artwork-card {
     cursor: pointer;

@@ -25,6 +25,7 @@ it('renders the Books bookshelf page at /books with all 3 books, WebP covers, an
         ->assertSee('/media/publications/al-arad-wa-al-alamat-al-tibbiyah-cover.webp', false)
         ->assertSee('href="/publications/mahrajan-al-huruf/read"', false)
         ->assertSee('href="/publications/mahrajan-al-huruf/download"', false)
+        ->assertSee('data-pdf-download data-download-title="مهرجان الحروف" data-download-size="1.7 MB"', false)
         ->assertSee('href="/publications/shir-al-hallaj-wa-falsafatuhu/read"', false)
         ->assertSee('href="/publications/shir-al-hallaj-wa-falsafatuhu/download"', false)
         ->assertSee('href="/publications/al-arad-wa-al-alamat-al-tibbiyah/read"', false)

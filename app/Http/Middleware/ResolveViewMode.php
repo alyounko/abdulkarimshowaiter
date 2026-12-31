@@ -41,6 +41,10 @@ final class ResolveViewMode
         $this->views->share('viewMode', $viewMode);
         $this->views->share('viewportMeta', $viewportMeta);
 
+        if ($request->headers->get('X-View-Mode-Sync') === '1' && $request->query('view') !== null) {
+            return response()->noContent();
+        }
+
         return $next($request);
     }
 

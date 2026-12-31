@@ -83,7 +83,12 @@
                             @enderror
                         </div>
                         <div class="text-center">
-                            <button type="submit" class="btn btn-gold btn-lg rounded-pill px-5">إرسال الرسالة</button>
+                            <button type="submit" class="btn btn-gold btn-lg rounded-pill px-5 contact-submit-btn">
+                                <span class="btn-label-stack">
+                                    <span class="btn-label-default">إرسال الرسالة</span>
+                                    <span class="btn-label-pending" aria-hidden="true"><i class="fas fa-spinner fa-spin ms-2" aria-hidden="true"></i> جاري الإرسال...</span>
+                                </span>
+                            </button>
                         </div>
                     </form>
                 </div>

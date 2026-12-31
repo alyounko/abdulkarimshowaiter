@@ -36,6 +36,12 @@
     color: var(--secondary-color);
 }
 
+/* Defer layout & paint for off-screen interview rows */
+.interviews-wrapper .row > .col-12:nth-child(n + 3) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 320px;
+}
+
 .interview-card {
     border-radius: 14px;
     overflow: hidden;

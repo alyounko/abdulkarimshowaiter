@@ -71,6 +71,19 @@ final readonly class PublicationView
         return $this->slug.'.pdf';
     }
 
+    public function formattedPdfSize(): ?string
+    {
+        if ($this->pdfSizeBytes <= 0) {
+            return null;
+        }
+
+        if ($this->pdfSizeBytes >= 1024 * 1024) {
+            return number_format($this->pdfSizeBytes / (1024 * 1024), 1).' MB';
+        }
+
+        return max(1, (int) round($this->pdfSizeBytes / 1024)).' KB';
+    }
+
     public function coverFallbackMimeType(): string
     {
         return (new CoverImage(

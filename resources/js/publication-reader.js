@@ -1,3 +1,5 @@
+import { initDownloadToasts } from './download-toast.js';
+
 (() => {
     const STORAGE_KEY = 'site-view-mode';
     const root = document.documentElement;
@@ -17,7 +19,9 @@
         } catch {
             // Ignore storage restrictions
         }
-        const natural = window.innerWidth <= 768 ? 'mobile' : 'desktop';
+        const coarsePointer = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const physicalShortSide = Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight);
+        const natural = (coarsePointer && physicalShortSide <= 768) || window.innerWidth <= 768 ? 'mobile' : 'desktop';
         if (saved && saved !== natural) {
             if (saved === 'mobile') {
                 root.classList.add('view-mobile');
@@ -26,6 +30,8 @@
             }
         }
     }
+
+    initDownloadToasts();
 
     const frame = document.getElementById('pdfFrame');
     const loading = document.getElementById('loading');

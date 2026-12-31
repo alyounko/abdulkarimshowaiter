@@ -13,9 +13,11 @@ final readonly class HomeController
     public function __invoke(ArchiveCatalog $catalog, StructuredDataBuilder $structuredData): View
     {
         $home = $catalog->homePage();
+        $initialWritings = $catalog->writingsPage(1, 12);
 
         return view('pages.home', [
             'home' => $home,
+            'initialWritings' => $initialWritings,
             'structuredData' => $structuredData->homePage($home),
         ]);
     }

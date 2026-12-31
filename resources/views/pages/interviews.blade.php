@@ -10,6 +10,10 @@
 @section('og_title', 'المقابلات المرئية - د. عبد الكريم الشويطر')
 @section('og_description', 'أجرى د. عبد الكريم الشويطر عدداً من المقابلات المرئية واللقاءات التلفزيونية.')
 
+@push('head')
+    <link rel="dns-prefetch" href="https://img.youtube.com">
+@endpush
+
 @push('structured_data')
     @include('partials.structured-data', ['schemas' => $structuredData ?? []])
 @endpush
@@ -54,8 +58,11 @@
                                     <div class="interview-thumb" data-video-id="{{ $interview->youtubeId }}"@if ($hasStartOffset) data-start-seconds="{{ $interview->startSeconds }}"@endif>
                                         <img src="{{ $interview->thumbnailUrl() }}"
                                              alt="{{ $interview->title }}"
+                                             width="480"
+                                             height="270"
                                              class="interview-thumb-img"
-                                             loading="lazy">
+                                             decoding="async"@if ($loop->index > 0)
+                                             loading="lazy"@endif>
                                         <button type="button" class="play-btn" aria-label="تشغيل الفيديو">
                                             <i class="fas fa-play"></i>
                                         </button>

@@ -85,3 +85,23 @@ it('ignores invalid view mode values without clobbering an existing session pref
         ->assertSee('<html lang="ar" dir="rtl" class="view-mobile">', false)
         ->assertSee('<meta name="viewport" content="width=device-width, initial-scale=1.0">', false);
 });
+
+it('persists and clears view mode with HTTP 204 when synced asynchronously by the view switcher', function (): void {
+    $this->withHeaders(['X-View-Mode-Sync' => '1'])
+        ->get('/?view=mobile')
+        ->assertNoContent()
+        ->assertSessionHas('view_mode', 'mobile');
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('<html lang="ar" dir="rtl" class="view-mobile">', false);
+
+    $this->withHeaders(['X-View-Mode-Sync' => '1'])
+        ->get('/?view=natural')
+        ->assertNoContent()
+        ->assertSessionMissing('view_mode');
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('<html lang="ar" dir="rtl">', false);
+});

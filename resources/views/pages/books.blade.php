@@ -39,7 +39,7 @@
                         <picture>
                             <source srcset="{{ $book->coverWebpPath }}" type="image/webp">
                             <source srcset="{{ $book->coverPath }}" type="{{ $book->coverFallbackMimeType() }}">
-                            <img src="{{ $book->coverPath }}" alt="{{ $book->title }}" class="book-cover-img" width="{{ $book->coverWidth }}" height="{{ $book->coverHeight }}" loading="lazy">
+                            <img src="{{ $book->coverPath }}" alt="{{ $book->title }}" class="book-cover-img" width="{{ $book->coverWidth }}" height="{{ $book->coverHeight }}" decoding="async"@if ($loop->index >= 3) loading="lazy"@endif>
                         </picture>
                         <div class="book-cover-shine"></div>
                     </div>
@@ -50,7 +50,7 @@
                                 <i class="fas fa-book-reader" aria-hidden="true"></i>
                                 <span>اقرأ الآن</span>
                             </a>
-                            <a href="{{ $book->downloadPath() }}" class="btn btn-download" download="{{ $book->downloadFilename() }}" aria-label="تنزيل {{ $book->title }} (PDF)">
+                            <a href="{{ $book->downloadPath() }}" class="btn btn-download" download="{{ $book->downloadFilename() }}" data-pdf-download data-download-title="{{ $book->title }}" data-download-size="{{ $book->formattedPdfSize() ?? '' }}" aria-label="تنزيل {{ $book->title }} (PDF)">
                                 <i class="fas fa-download" aria-hidden="true"></i>
                                 <span>تنزيل</span>
                             </a>

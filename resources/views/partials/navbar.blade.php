@@ -16,7 +16,7 @@
                 <picture>
                     <source srcset="/media/theme/logo.webp" type="image/webp">
                     <source srcset="/media/theme/logo.png" type="image/png">
-                    <img src="/media/theme/logo.png" alt="" width="34" height="34">
+                    <img src="/media/theme/logo.png" alt="" width="34" height="34" decoding="async">
                 </picture>
             </span>
             <span class="navbar-brand-text">

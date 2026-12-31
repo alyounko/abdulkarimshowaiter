@@ -1,6 +1,7 @@
 /**
- * home-scroll.js — Under-header RTL scroll progress, choreographed stats wave,
- * reveal animations, and direction-aware editorial quote carousel.
+ * home-scroll.js — Compositor-first scroll progress (CSS scroll-timeline with JS fallback),
+ * choreographed stats wave, reveal animations, direction-aware quote carousel,
+ * and fine-pointer archival gallery sheen.
  */
 
 const prefersReducedMotion = () =>
@@ -29,6 +30,16 @@ function initScrollProgress() {
         return;
     }
 
+    // Native CSS Scroll-Driven Animation handles this 100% off the main thread when supported
+    if (
+        !prefersReducedMotion() &&
+        typeof CSS !== 'undefined' &&
+        typeof CSS.supports === 'function' &&
+        CSS.supports('animation-timeline', 'scroll()')
+    ) {
+        return;
+    }
+
     let ticking = false;
 
     const updateProgress = () => {
@@ -39,18 +50,68 @@ function initScrollProgress() {
         ticking = false;
     };
 
-    window.addEventListener(
-        'scroll',
-        () => {
-            if (!ticking) {
-                window.requestAnimationFrame(updateProgress);
-                ticking = true;
-            }
-        },
-        { passive: true },
-    );
+    const scheduleUpdate = () => {
+        if (!ticking) {
+            window.requestAnimationFrame(updateProgress);
+            ticking = true;
+        }
+    };
 
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
     updateProgress();
+}
+
+function initArchivalSheen() {
+    if (
+        prefersReducedMotion() ||
+        !window.matchMedia ||
+        !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
+        return;
+    }
+
+    const hosts = document.querySelectorAll('.archival-sheen-host');
+    if (!hosts.length) {
+        return;
+    }
+
+    hosts.forEach((host) => {
+        const sheen = host.querySelector('.archival-sheen');
+        if (!sheen) {
+            return;
+        }
+
+        let rafId = null;
+        let nextX = 50;
+        let nextY = 50;
+
+        const commit = () => {
+            rafId = null;
+            // Mutate only the leaf sheen element so no children suffer style recalculation
+            sheen.style.setProperty('--sheen-x', `${nextX.toFixed(1)}%`);
+            sheen.style.setProperty('--sheen-y', `${nextY.toFixed(1)}%`);
+        };
+
+        host.addEventListener('pointermove', (event) => {
+            const rect = host.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) {
+                return;
+            }
+            nextX = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+            nextY = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(commit);
+            }
+        }, { passive: true });
+
+        host.addEventListener('pointerleave', () => {
+            if (rafId !== null) {
+                window.cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+        }, { passive: true });
+    });
 }
 
 function animateCounter(el, delayMs) {
@@ -276,6 +337,7 @@ function initQuoteCarousel() {
 document.addEventListener('DOMContentLoaded', () => {
     initSmoothScrollLinks();
     initScrollProgress();
+    initArchivalSheen();
     initStatsWave();
     initRevealAnimations();
     initQuoteCarousel();

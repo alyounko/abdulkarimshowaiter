@@ -249,8 +249,15 @@
 .btn-download:active {
     transform: scale(0.97);
 }
+.btn-download.is-downloading {
+    background: var(--primary-color);
+    color: #fff;
+    border-color: var(--primary-color);
+}
 .btn-download i {
     font-size: 0.9rem;
+    min-width: 1em;
+    text-align: center;
 }
 
 /* ========================

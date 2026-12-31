@@ -65,12 +65,16 @@ it('renders the homepage at / with hero, scroll progress, about preview, live co
         ->assertSee('أنا لست أزعمُ، أنني إلاّ فتىً ولدتهُ أمٌّ، إسمها إبُّ الجميلة', false)
         ->assertSee('لغتنا العربية هي كائن حي، والحروف ما هي إلا رموز شخصيات وقاموس مشاعر وأحاسيس', false)
         ->assertSee('جوهر التفكير عندنا هو العاطفة، أو إن شئت فقل الحب، حب الشيء الذي نفكر فيه', false)
-        // Writings feed container & load-more button
+        // Writings feed container & load-more button (page 1 SSR for zero CLS)
         ->assertSee('id="articles"', false)
         ->assertSee('id="totalItemsBadge"', false)
+        ->assertSee('عرض 12 من 35 عملاً', false)
         ->assertSee('id="articles-container"', false)
+        ->assertSee('data-ssr="1"', false)
+        ->assertSee('دراسة نقدية', false)
         ->assertSee('id="loader"', false)
         ->assertSee('id="load-more-btn"', false)
+        ->assertSee('rel="preload" as="image" href="/media/theme/hero-bg.webp"', false)
         // No legacy page.php?slug= links or Livewire assets
         ->assertDontSee('page.php?slug=', false)
         ->assertDontSee('livewire', false)

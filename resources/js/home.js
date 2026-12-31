@@ -1,6 +1,6 @@
 /**
- * home.js — Homepage writings feed loader.
- * Consumes GET /api/articles?page={n} and renders canonical article/essay cards.
+ * home.js — Homepage writings feed progressive pagination.
+ * Page 1 is server-rendered for zero CLS; page 2+ consumes GET /api/articles?page={n}.
  */
 
 let currentPage = 1;
@@ -34,7 +34,7 @@ function buildWritingCard(item) {
     const safeTitle = escapeHtml(item.title || 'بدون عنوان');
     const safeExcerpt = escapeHtml(item.excerpt || '');
     const dateHtml = item.published_date
-        ? `<div class="small text-muted mb-2"><i class="far fa-calendar-alt ms-1"></i> ${escapeHtml(item.published_date)}</div>`
+        ? `<div class="small text-muted mb-2"><i class="far fa-calendar-alt ms-1" aria-hidden="true"></i> ${escapeHtml(item.published_date)}</div>`
         : '';
 
     col.innerHTML = `
@@ -89,9 +89,11 @@ async function fetchArticles() {
         const hasMore = Boolean(data.has_more);
         const total = typeof data.total === 'number' ? data.total : null;
 
+        const fragment = document.createDocumentFragment();
         items.forEach((item) => {
-            container.appendChild(buildWritingCard(item));
+            fragment.appendChild(buildWritingCard(item));
         });
+        container.appendChild(fragment);
 
         if (items.length > 0) {
             currentPage++;
@@ -136,8 +138,16 @@ async function fetchArticles() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    fetchArticles();
+    const container = document.getElementById('articles-container');
     const btn = document.getElementById('load-more-btn');
+
+    if (container && container.dataset.ssr === '1') {
+        currentPage = 2;
+        hasMoreItems = container.dataset.hasMore === '1';
+    } else {
+        fetchArticles();
+    }
+
     if (btn) {
         btn.addEventListener('click', fetchArticles);
     }

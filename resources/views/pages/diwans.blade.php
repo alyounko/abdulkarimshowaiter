@@ -39,7 +39,7 @@
                         <picture>
                             <source srcset="{{ $diwan->coverWebpPath }}" type="image/webp">
                             <source srcset="{{ $diwan->coverPath }}" type="{{ $diwan->coverFallbackMimeType() }}">
-                            <img src="{{ $diwan->coverPath }}" alt="{{ $diwan->title }}" class="diwan-cover-img" width="{{ $diwan->coverWidth }}" height="{{ $diwan->coverHeight }}" loading="lazy">
+                            <img src="{{ $diwan->coverPath }}" alt="{{ $diwan->title }}" class="diwan-cover-img" width="{{ $diwan->coverWidth }}" height="{{ $diwan->coverHeight }}" decoding="async"@if ($loop->index >= 3) loading="lazy"@endif>
                         </picture>
                         <div class="diwan-cover-shine"></div>
                     </div>
@@ -50,7 +50,7 @@
                                 <i class="fas fa-book-reader" aria-hidden="true"></i>
                                 <span>اقرأ الآن</span>
                             </a>
-                            <a href="{{ $diwan->downloadPath() }}" class="btn btn-download" download="{{ $diwan->downloadFilename() }}" aria-label="تنزيل {{ $diwan->title }} (PDF)">
+                            <a href="{{ $diwan->downloadPath() }}" class="btn btn-download" download="{{ $diwan->downloadFilename() }}" data-pdf-download data-download-title="{{ $diwan->title }}" data-download-size="{{ $diwan->formattedPdfSize() ?? '' }}" aria-label="تنزيل {{ $diwan->title }} (PDF)">
                                 <i class="fas fa-download" aria-hidden="true"></i>
                                 <span>تنزيل</span>
                             </a>
