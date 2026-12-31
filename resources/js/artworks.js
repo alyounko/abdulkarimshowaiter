@@ -24,20 +24,38 @@ document.addEventListener('DOMContentLoaded', () => {
     let closeTimer = null;
     let lastTrigger = null;
 
+    const prefersReducedMotion = () =>
+        Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
     const items = Array.from(cards).map((card) => ({
         src: card.dataset.src || '',
         label: card.dataset.label || '',
     }));
 
-    function show(index) {
+    function show(index, direction = null) {
         current = (index + items.length) % items.length;
         lbImg.setAttribute('src', items[current].src);
         lbImg.alt = items[current].label;
         lbLabel.textContent = items[current].label;
         rotation = 0;
-        lbImg.style.transform = 'rotate(0deg)';
         if (counter) {
             counter.textContent = `${current + 1} / ${items.length}`;
+        }
+
+        if (direction && !prefersReducedMotion()) {
+            // RTL: next enters from left (-18px), prev enters from right (+18px)
+            const offset = direction === 'next' ? -18 : 18;
+            lbImg.style.transition = 'none';
+            lbImg.style.opacity = '0.35';
+            lbImg.style.transform = `translateX(${offset}px) rotate(0deg)`;
+            void lbImg.offsetWidth;
+            lbImg.style.transition = 'transform 180ms var(--ease-out), opacity 180ms var(--ease-out)';
+            lbImg.style.opacity = '1';
+            lbImg.style.transform = 'translateX(0px) rotate(0deg)';
+        } else {
+            lbImg.style.transition = 'transform 240ms var(--ease-out)';
+            lbImg.style.opacity = '1';
+            lbImg.style.transform = 'rotate(0deg)';
         }
     }
 
@@ -84,8 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     closeBtn?.addEventListener('click', close);
-    prevBtn?.addEventListener('click', () => show(current - 1));
-    nextBtn?.addEventListener('click', () => show(current + 1));
+    prevBtn?.addEventListener('click', () => show(current - 1, 'prev'));
+    nextBtn?.addEventListener('click', () => show(current + 1, 'next'));
     lightbox.addEventListener('click', (event) => {
         if (event.target === lightbox) {
             close();
@@ -125,9 +143,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const diff = touchStartX - event.changedTouches[0].screenX;
         if (Math.abs(diff) > 50) {
             if (diff > 0) {
-                show(current + 1);
+                show(current + 1, 'next');
             } else {
-                show(current - 1);
+                show(current - 1, 'prev');
             }
         }
     }, { passive: true });
@@ -135,7 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (event) => {
         if (!isOpen) return;
         if (event.key === 'Escape') close();
-        if (event.key === 'ArrowRight') show(current - 1);
-        if (event.key === 'ArrowLeft') show(current + 1);
+        if (event.key === 'ArrowRight') show(current - 1, 'prev');
+        if (event.key === 'ArrowLeft') show(current + 1, 'next');
     });
 });

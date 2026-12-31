@@ -9,25 +9,24 @@
         ['label' => 'تواصل معنا', 'path' => '/contact', 'patterns' => ['contact*']],
     ];
 @endphp
-<nav class="navbar navbar-expand-lg navbar-custom sticky-top" aria-label="التنقل الرئيسي">
-    <div class="container">
-        <a class="navbar-brand" href="/">د. عبد الكريم الشويطر</a>
-        <div class="navbar-actions-left">
-            <div class="search-wrapper" id="searchWrapper">
-                <button class="nav-link search-toggle" id="searchToggle" type="button" aria-label="بحث" aria-expanded="false" aria-controls="searchExpand">
-                    <i class="fas fa-search" aria-hidden="true"></i>
-                </button>
-                <div class="search-expand" id="searchExpand">
-                    <input type="search" id="globalSearchInput" class="search-global-input" placeholder="ابحث في المقالات والكتب والقصائد..." autocomplete="off" aria-label="بحث في الموقع">
-                    <div class="search-results" id="searchResults" role="region" aria-live="polite"></div>
-                </div>
-            </div>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="القائمة">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-        </div>
+<nav class="navbar navbar-expand-lg navbar-custom sticky-top" id="siteNavbar" aria-label="التنقل الرئيسي">
+    <div class="container navbar-shell">
+        <a class="navbar-brand navbar-brand-lockup" href="/">
+            <span class="navbar-brand-emblem" aria-hidden="true">
+                <picture>
+                    <source srcset="/media/theme/logo.webp" type="image/webp">
+                    <source srcset="/media/theme/logo.png" type="image/png">
+                    <img src="/media/theme/logo.png" alt="" width="34" height="34">
+                </picture>
+            </span>
+            <span class="navbar-brand-text">
+                <span class="navbar-brand-name">د. عبد الكريم الشويطر</span>
+                <span class="navbar-brand-tag d-none d-xl-block">الأرشيف الأدبي والفني</span>
+            </span>
+        </a>
+
         <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto">
+            <ul class="navbar-nav mx-auto">
                 @foreach ($navItems as $item)
                     @php
                         $isActive = request()->is(...$item['patterns']);
@@ -40,5 +39,31 @@
                 @endforeach
             </ul>
         </div>
+
+        <div class="navbar-actions-left">
+            <div class="search-wrapper" id="searchWrapper">
+                <button class="search-trigger" id="searchToggle" type="button" aria-label="بحث في الموقع" aria-expanded="false" aria-controls="searchExpand">
+                    <i class="fas fa-search search-trigger-icon" aria-hidden="true"></i>
+                    <span class="search-trigger-label d-none d-md-inline">بحث</span>
+                    <kbd class="search-trigger-kbd d-none d-lg-inline-flex" aria-hidden="true">/</kbd>
+                </button>
+                <div class="search-expand" id="searchExpand">
+                    <div class="search-expand-inner">
+                        <div class="search-input-wrap">
+                            <i class="fas fa-search search-input-icon" aria-hidden="true"></i>
+                            <input type="search" id="globalSearchInput" class="search-global-input" placeholder="ابحث في المقالات، الدواوين، الكتب، والقصائد..." autocomplete="off" aria-label="بحث في الموقع">
+                            <button type="button" class="search-close-btn" id="searchCloseBtn" aria-label="إغلاق البحث">&times;</button>
+                        </div>
+                        <div class="search-results" id="searchResults" role="region" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="القائمة">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
     </div>
+    @if (request()->is('/'))
+        <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+    @endif
 </nav>

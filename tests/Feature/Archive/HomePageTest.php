@@ -27,7 +27,6 @@ it('renders the homepage at / with hero, scroll progress, about preview, live co
         ->assertSee('id="scrollProgress"', false)
         // Hero section
         ->assertSee('id="hero"', false)
-        ->assertSee('class="hero-bg parallax-window"', false)
         ->assertSee('id="hero-panel"', false)
         ->assertSee('id="heroTyping"', false)
         ->assertSee('href="#about"', false)

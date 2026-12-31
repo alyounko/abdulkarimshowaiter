@@ -1,5 +1,6 @@
 /**
- * home-scroll.js — Homepage scroll progress, stat counters, reveal, and editorial quote carousel.
+ * home-scroll.js — Under-header RTL scroll progress, choreographed stats wave,
+ * reveal animations, and direction-aware editorial quote carousel.
  */
 
 const prefersReducedMotion = () =>
@@ -34,7 +35,7 @@ function initScrollProgress() {
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
         const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
         const ratio = docHeight > 0 ? Math.max(0, Math.min(1, scrollTop / docHeight)) : 0;
-        progressBar.style.transform = `scaleY(${ratio})`;
+        progressBar.style.transform = `scaleX(${ratio})`;
         ticking = false;
     };
 
@@ -52,7 +53,7 @@ function initScrollProgress() {
     updateProgress();
 }
 
-function animateCounter(el) {
+function animateCounter(el, delayMs) {
     const target = Number.parseInt(el.getAttribute('data-target') || '0', 10);
     if (!Number.isFinite(target) || target <= 0) {
         el.textContent = '0';
@@ -64,52 +65,68 @@ function animateCounter(el) {
         return;
     }
 
-    const duration = 600;
-    const startTime = performance.now();
+    const run = () => {
+        const duration = 650;
+        const startTime = performance.now();
 
-    const step = (now) => {
-        const elapsed = now - startTime;
-        const t = Math.min(1, elapsed / duration);
-        // Cubic ease-out
-        const eased = 1 - Math.pow(1 - t, 3);
-        el.textContent = String(Math.round(target * eased));
+        const step = (now) => {
+            const elapsed = now - startTime;
+            const t = Math.min(1, elapsed / duration);
+            // Exponential ease-out matching --ease-out feel
+            const eased = 1 - Math.pow(1 - t, 4);
+            el.textContent = String(Math.round(target * eased));
 
-        if (t < 1) {
-            window.requestAnimationFrame(step);
-        } else {
-            el.textContent = String(target);
-        }
+            if (t < 1) {
+                window.requestAnimationFrame(step);
+            } else {
+                el.textContent = String(target);
+            }
+        };
+
+        window.requestAnimationFrame(step);
     };
 
-    window.requestAnimationFrame(step);
+    if (delayMs > 0) {
+        window.setTimeout(run, delayMs);
+    } else {
+        run();
+    }
 }
 
-function initStatsCounters() {
+function initStatsWave() {
+    const section = document.getElementById('statsSection');
     const statNumbers = document.querySelectorAll('.stat-number[data-target]');
     if (!statNumbers.length) {
         return;
     }
 
-    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
-        statNumbers.forEach((el) => {
-            el.textContent = el.getAttribute('data-target') || '0';
+    const waveDelays = [0, 60, 105, 135];
+
+    const triggerAll = () => {
+        section?.classList.add('is-visible');
+        statNumbers.forEach((el, index) => {
+            animateCounter(el, prefersReducedMotion() ? 0 : (waveDelays[index] ?? 150));
         });
+    };
+
+    if (prefersReducedMotion() || !('IntersectionObserver' in window) || !section) {
+        triggerAll();
         return;
     }
 
-    const statsObserver = new IntersectionObserver(
+    const observer = new IntersectionObserver(
         (entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting) {
-                    animateCounter(entry.target);
-                    statsObserver.unobserve(entry.target);
+                    triggerAll();
+                    observer.unobserve(entry.target);
                 }
             });
         },
-        { threshold: 0.35 },
+        { threshold: 0.25 },
     );
 
-    statNumbers.forEach((el) => statsObserver.observe(el));
+    observer.observe(section);
 }
 
 function initRevealAnimations() {
@@ -143,6 +160,7 @@ function initRevealAnimations() {
 }
 
 function initQuoteCarousel() {
+    const carousel = document.getElementById('quoteCarousel');
     const dots = document.querySelectorAll('.quote-dot');
     const slides = document.querySelectorAll('.quote-slide');
     const prevBtn = document.getElementById('quotePrevBtn');
@@ -154,42 +172,111 @@ function initQuoteCarousel() {
         return;
     }
 
-    let currentQuote = -1;
+    let currentQuote = 0;
+    let touchStartX = 0;
 
-    const setActiveQuote = (index) => {
-        const normalized = ((index % totalQuotes) + totalQuotes) % totalQuotes;
-        if (normalized === currentQuote) {
-            return;
-        }
-        currentQuote = normalized;
-        slides.forEach((s, i) => {
-            s.classList.toggle('active', i === normalized);
-        });
+    const clearSlideStateClasses = (slide) => {
+        slide.classList.remove('active', 'is-exit-next', 'is-exit-prev', 'is-enter-next', 'is-enter-prev');
+    };
+
+    const updateIndicators = (index) => {
         dots.forEach((d, i) => {
-            const isActive = i === normalized;
+            const isActive = i === index;
             d.classList.toggle('active', isActive);
             d.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
         if (quoteProgressBar) {
-            const pct = ((normalized + 1) / totalQuotes) * 100;
+            const pct = ((index + 1) / totalQuotes) * 100;
             quoteProgressBar.style.setProperty('--progress', `${pct}%`);
         }
     };
 
+    const goToQuote = (targetIndex, explicitDirection = null) => {
+        const nextIndex = ((targetIndex % totalQuotes) + totalQuotes) % totalQuotes;
+        if (nextIndex === currentQuote) {
+            return;
+        }
+
+        const direction = explicitDirection ?? (nextIndex > currentQuote ? 'next' : 'prev');
+        const leaving = slides[currentQuote];
+        const entering = slides[nextIndex];
+        currentQuote = nextIndex;
+
+        // Clean any in-flight animations so rapid clicks never stack or stall
+        slides.forEach((slide) => {
+            if (slide !== leaving && slide !== entering) {
+                clearSlideStateClasses(slide);
+            }
+        });
+
+        updateIndicators(nextIndex);
+
+        if (prefersReducedMotion()) {
+            clearSlideStateClasses(leaving);
+            clearSlideStateClasses(entering);
+            entering.classList.add('active');
+            return;
+        }
+
+        clearSlideStateClasses(leaving);
+        leaving.classList.add(direction === 'next' ? 'is-exit-next' : 'is-exit-prev');
+
+        clearSlideStateClasses(entering);
+        entering.classList.add(direction === 'next' ? 'is-enter-next' : 'is-enter-prev');
+
+        // Force layout start frame, then transition cleanly to settled active state
+        void entering.offsetWidth;
+        window.requestAnimationFrame(() => {
+            entering.classList.remove('is-enter-next', 'is-enter-prev');
+            entering.classList.add('active');
+        });
+    };
+
     dots.forEach((dot, i) => {
-        dot.addEventListener('click', () => setActiveQuote(i));
+        dot.addEventListener('click', () => goToQuote(i));
     });
 
-    prevBtn?.addEventListener('click', () => setActiveQuote(currentQuote - 1));
-    nextBtn?.addEventListener('click', () => setActiveQuote(currentQuote + 1));
+    prevBtn?.addEventListener('click', () => goToQuote(currentQuote - 1, 'prev'));
+    nextBtn?.addEventListener('click', () => goToQuote(currentQuote + 1, 'next'));
 
-    setActiveQuote(0);
+    // Touch swipe support on the quote stage (RTL: swipe left -> next, swipe right -> prev)
+    carousel?.addEventListener(
+        'touchstart',
+        (event) => {
+            touchStartX = event.changedTouches[0].screenX;
+        },
+        { passive: true },
+    );
+
+    carousel?.addEventListener(
+        'touchend',
+        (event) => {
+            const diff = touchStartX - event.changedTouches[0].screenX;
+            if (Math.abs(diff) > 40) {
+                if (diff > 0) {
+                    goToQuote(currentQuote + 1, 'next');
+                } else {
+                    goToQuote(currentQuote - 1, 'prev');
+                }
+            }
+        },
+        { passive: true },
+    );
+
+    // Initialize first slide cleanly
+    slides.forEach((s, i) => {
+        clearSlideStateClasses(s);
+        if (i === 0) {
+            s.classList.add('active');
+        }
+    });
+    updateIndicators(0);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     initSmoothScrollLinks();
     initScrollProgress();
-    initStatsCounters();
+    initStatsWave();
     initRevealAnimations();
     initQuoteCarousel();
 });

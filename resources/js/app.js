@@ -258,8 +258,23 @@ function initBackButton() {
     });
 }
 
+function initNavbarScrollState() {
+    const navbar = document.getElementById('siteNavbar');
+    if (!navbar) {
+        return;
+    }
+
+    const update = () => {
+        navbar.classList.toggle('navbar-scrolled', window.scrollY > 20);
+    };
+
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initScrollReveal();
+    initNavbarScrollState();
     initNavbarAutoClose();
     highlightActiveDropdownItem();
     initBgLazyLoad();

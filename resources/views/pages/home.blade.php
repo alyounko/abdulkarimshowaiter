@@ -24,23 +24,31 @@
     @include('partials.structured-data', ['schemas' => $structuredData ?? []])
 @endpush
 
-@section('before_navbar')
-    <!-- Scroll Progress Bar -->
-    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-@endsection
-
 @section('content')
-    <!-- Hero Section -->
+    <!-- Hero Section — Full Uncropped Banner Artwork + Minimal Editorial Caption -->
     <section class="hero-section" id="hero">
-        <div class="hero-bg parallax-window"></div>
-        <div class="container h-100 d-flex flex-column justify-content-end align-items-start pb-5 reveal-scale">
-            <div class="hero-glass-panel shadow-lg text-center" id="hero-panel" style="max-width: 520px; margin-bottom: 5px;">
-                <h1 class="display-3 brand-font fw-bold hero-title mb-3">د. عبد الكريم الشويطر</h1>
-                <p class="lead fw-medium fs-4 text-primary-custom hero-typing-wrap" id="heroTyping">طبيب &bull; شاعر &bull; فنان تشكيلي</p>
-                <p class="hero-subtext mt-3">أرشيف شخصي للأعمال الأدبية والدواوين الشعرية واللوحات التشكيلية</p>
-                <a href="#about" class="btn btn-gold mt-4 rounded-pill px-4 py-2 fs-5 shadow smooth-scroll d-inline-flex align-items-center gap-2">
-                    استكشف الأرشيف <i class="fas fa-chevron-down" aria-hidden="true"></i>
-                </a>
+        <div class="container">
+            <div class="hero-simple-wrap">
+                <figure class="hero-artwork-frame hero-enter-media mb-0">
+                    <picture>
+                        <source srcset="/media/theme/hero-bg.webp" type="image/webp">
+                        <source srcset="/media/theme/hero-bg.png" type="image/png">
+                        <img src="/media/theme/hero-bg.png" alt="د. عبد الكريم الشويطر — الطبيب والأديب" width="1000" height="467" class="hero-artwork-img" fetchpriority="high">
+                    </picture>
+                </figure>
+
+                <div class="hero-simple-caption" id="hero-panel">
+                    <h1 class="brand-font fw-bold hero-title hero-enter-lead mb-1">د. عبد الكريم الشويطر</h1>
+                    <p class="hero-roles hero-enter-support mb-3" id="heroTyping">طبيب &bull; شاعر &bull; فنان تشكيلي</p>
+                    <div class="hero-actions hero-enter-cta d-flex flex-wrap gap-3 justify-content-center align-items-center">
+                        <a href="#about" class="btn btn-gold rounded-pill px-4 py-2 smooth-scroll d-inline-flex align-items-center gap-2">
+                            استكشف الأرشيف <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                        </a>
+                        <a href="/about" class="hero-secondary-link">
+                            السيرة الذاتية <i class="fas fa-arrow-left ms-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -73,22 +81,15 @@
         </div>
     </section>
 
-    <!-- Stats Counter Section -->
+    <!-- Stats Counter Section (Choreographed Non-Uniform Wave) -->
     @if ($home->careerStats !== [])
-        <section class="stats-section py-5">
+        <section class="stats-section py-5" id="statsSection">
             <div class="container">
-                <div class="row g-4 text-center">
+                <div class="stats-grid">
                     @foreach ($home->careerStats as $index => $stat)
-                        @php
-                            $delayClass = match ($index % 3) {
-                                0 => 'delay-1',
-                                1 => 'delay-2',
-                                default => 'delay-3',
-                            };
-                        @endphp
-                        <div class="col-6 col-lg-3 reveal-up {{ $delayClass }}">
+                        <div class="stat-wave-item" style="--wave-delay: {{ [0, 60, 105, 135][$index] ?? 150 }}ms">
                             <div class="stat-item">
-                                <div class="stat-icon"><i class="{{ $stat->icon }}"></i></div>
+                                <div class="stat-icon"><i class="{{ $stat->icon }}" aria-hidden="true"></i></div>
                                 <div class="stat-number" data-target="{{ $stat->value }}">0</div>
                                 <div class="stat-label">{{ $stat->label }}</div>
                             </div>

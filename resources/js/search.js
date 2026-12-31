@@ -172,6 +172,7 @@ function renderResults(resultsEl, items, query) {
 
 export function initGlobalSearch() {
     const toggle = document.getElementById('searchToggle');
+    const closeBtn = document.getElementById('searchCloseBtn');
     const input = document.getElementById('globalSearchInput');
     const results = document.getElementById('searchResults');
     const wrapper = document.getElementById('searchWrapper');
@@ -233,6 +234,13 @@ export function initGlobalSearch() {
         }
     };
 
+    const openSearch = () => {
+        isOpen = true;
+        wrapper.classList.add('active');
+        toggle.setAttribute('aria-expanded', 'true');
+        input.focus();
+    };
+
     toggle.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -242,10 +250,27 @@ export function initGlobalSearch() {
             return;
         }
 
-        isOpen = true;
-        wrapper.classList.add('active');
-        toggle.setAttribute('aria-expanded', 'true');
-        input.focus();
+        openSearch();
+    });
+
+    closeBtn?.addEventListener('click', () => {
+        closeSearch();
+        toggle.focus();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        const target = event.target;
+        if (
+            target instanceof HTMLElement &&
+            (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+        ) {
+            return;
+        }
+        event.preventDefault();
+        openSearch();
     });
 
     document.addEventListener('click', (event) => {
