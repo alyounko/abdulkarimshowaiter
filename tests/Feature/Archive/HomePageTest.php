@@ -29,7 +29,6 @@ it('renders the homepage at / with hero, scroll progress, about preview, live co
         ->assertSee('id="hero"', false)
         ->assertSee('id="hero-panel"', false)
         ->assertSee('id="heroTyping"', false)
-        ->assertSee('href="#about"', false)
         // About preview section (first 2 paragraphs only + portrait picture + /about link)
         ->assertSee('id="about"', false)
         ->assertSee('/media/archive/author-portrait.webp', false)

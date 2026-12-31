@@ -54,12 +54,68 @@ final class SecurityHeaders
 
     private function buildContentSecurityPolicy(): string
     {
+        $directives = self::CSP_DIRECTIVES;
+        $localViteOrigin = $this->resolveLocalViteHotOrigin();
+
+        if ($localViteOrigin !== null) {
+            $wsOrigin = preg_replace('/^http(s?):/', 'ws$1:', $localViteOrigin) ?? $localViteOrigin;
+            $directives['script-src'][] = $localViteOrigin;
+            $directives['style-src'][] = $localViteOrigin;
+            $directives['font-src'][] = $localViteOrigin;
+            $directives['img-src'][] = $localViteOrigin;
+            $directives['connect-src'] = ["'self'", $localViteOrigin, $wsOrigin];
+        }
+
         $parts = [];
 
-        foreach (self::CSP_DIRECTIVES as $directive => $sources) {
+        foreach ($directives as $directive => $sources) {
             $parts[] = $directive.' '.implode(' ', $sources);
         }
 
         return implode('; ', $parts);
+    }
+
+    /**
+     * Allow a loopback Vite dev server origin strictly during local hot-reload development
+     * so `npm run dev` / `composer dev` never fails CSP on local `.test` domains.
+     */
+    private function resolveLocalViteHotOrigin(): ?string
+    {
+        if (! app()->environment('local')) {
+            return null;
+        }
+
+        $hotFile = public_path('hot');
+        if (! is_file($hotFile)) {
+            return null;
+        }
+
+        $raw = trim((string) file_get_contents($hotFile));
+        if ($raw === '') {
+            return null;
+        }
+
+        $parsed = parse_url($raw);
+        if (! is_array($parsed)) {
+            return null;
+        }
+
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+        $port = $parsed['port'] ?? null;
+
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return null;
+        }
+
+        if (! in_array($host, ['127.0.0.1', 'localhost', '[::1]', '::1'], true)) {
+            return null;
+        }
+
+        $formattedHost = $host === '::1' ? '[::1]' : $host;
+
+        return is_int($port)
+            ? sprintf('%s://%s:%d', $scheme, $formattedHost, $port)
+            : sprintf('%s://%s', $scheme, $formattedHost);
     }
 }

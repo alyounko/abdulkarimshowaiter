@@ -39,15 +39,7 @@
 
                 <div class="hero-simple-caption" id="hero-panel">
                     <h1 class="brand-font fw-bold hero-title hero-enter-lead mb-1">د. عبد الكريم الشويطر</h1>
-                    <p class="hero-roles hero-enter-support mb-3" id="heroTyping">طبيب &bull; شاعر &bull; فنان تشكيلي</p>
-                    <div class="hero-actions hero-enter-cta d-flex flex-wrap gap-3 justify-content-center align-items-center">
-                        <a href="#about" class="btn btn-gold rounded-pill px-4 py-2 smooth-scroll d-inline-flex align-items-center gap-2">
-                            استكشف الأرشيف <i class="fas fa-chevron-down" aria-hidden="true"></i>
-                        </a>
-                        <a href="/about" class="hero-secondary-link">
-                            السيرة الذاتية <i class="fas fa-arrow-left ms-1" aria-hidden="true"></i>
-                        </a>
-                    </div>
+                    <p class="hero-roles hero-enter-support mb-0" id="heroTyping">طبيب &bull; شاعر &bull; فنان تشكيلي</p>
                 </div>
             </div>
         </div>

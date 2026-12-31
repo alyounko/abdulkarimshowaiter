@@ -61,3 +61,39 @@ it('applies security headers across non-HTML web responses such as PDF stream en
         ->toContain("frame-ancestors 'self'")
         ->toContain("object-src 'self'");
 });
+
+it('allows the loopback Vite dev server origin in CSP only during local hot-reload development', function (): void {
+    $hotFile = public_path('hot');
+    $previousHot = is_file($hotFile) ? (string) file_get_contents($hotFile) : null;
+    $previousEnv = $this->app['env'];
+
+    try {
+        file_put_contents($hotFile, "http://127.0.0.1:5173\n");
+
+        // In local environment with a loopback public/hot, CSP permits Vite dev CSS/JS/HMR.
+        $this->app['env'] = 'local';
+        $localCsp = (string) $this->get('/')->assertOk()->headers->get('Content-Security-Policy');
+        expect($localCsp)
+            ->toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net http://127.0.0.1:5173")
+            ->toContain("script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net http://127.0.0.1:5173")
+            ->toContain("connect-src 'self' http://127.0.0.1:5173 ws://127.0.0.1:5173");
+
+        // In production, even if a stray public/hot exists, CSP never relaxes.
+        $this->app['env'] = 'production';
+        $prodCsp = (string) $this->get('/')->assertOk()->headers->get('Content-Security-Policy');
+        expect($prodCsp)->not->toContain('127.0.0.1:5173');
+
+        // Even in local, a non-loopback origin in public/hot is rejected.
+        $this->app['env'] = 'local';
+        file_put_contents($hotFile, "https://evil.example\n");
+        $evilCsp = (string) $this->get('/')->assertOk()->headers->get('Content-Security-Policy');
+        expect($evilCsp)->not->toContain('evil.example');
+    } finally {
+        $this->app['env'] = $previousEnv;
+        if ($previousHot !== null) {
+            file_put_contents($hotFile, $previousHot);
+        } elseif (is_file($hotFile)) {
+            unlink($hotFile);
+        }
+    }
+});

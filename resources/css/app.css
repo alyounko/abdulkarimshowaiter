@@ -407,22 +407,6 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     color: var(--accent-action);
 }
 
-.hero-secondary-link {
-    display: inline-flex;
-    align-items: center;
-    color: var(--primary-color);
-    font-weight: 600;
-    font-size: 0.98rem;
-    text-decoration: none;
-    padding: 0.5rem 0.75rem;
-    border-radius: 10px;
-    transition: color var(--duration-press) ease, background-color var(--duration-press) ease;
-}
-.hero-secondary-link:hover {
-    color: var(--accent-action);
-    background: rgba(92, 64, 51, 0.06);
-}
-
 /* Choreographed First-Load Hero Wave (One-shot, shrinking gaps) */
 @keyframes heroWaveUp {
     from {
@@ -452,9 +436,6 @@ h1, h2, h3, h4, h5, h6, .brand-font {
 }
 .hero-enter-support {
     animation: heroWaveUp 380ms var(--ease-out) 110ms both;
-}
-.hero-enter-cta {
-    animation: heroWaveUp 340ms var(--ease-out) 150ms both;
 }
 
 @media (max-width: 576px) {
@@ -2308,7 +2289,6 @@ html.view-desktop .about-photo {
 
     .hero-enter-lead,
     .hero-enter-support,
-    .hero-enter-cta,
     .hero-enter-media {
         animation: none !important;
         opacity: 1 !important;
