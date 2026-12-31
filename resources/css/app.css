@@ -64,6 +64,21 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     .navbar-custom {
         view-transition-name: site-navbar;
     }
+
+    footer {
+        view-transition-name: site-footer;
+    }
+}
+
+/* Smooth entrance for newly appended Load More article cards */
+.article-card-enter {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 240ms var(--ease-out) var(--enter-delay, 0ms), transform 240ms var(--ease-out) var(--enter-delay, 0ms);
+}
+.article-card-enter.is-entered {
+    opacity: 1;
+    transform: translateY(0);
 }
 
 /* Batched Scroll Reveal (never overwrites native CSS hover transitions) */
@@ -272,7 +287,6 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     line-height: 1;
 }
 .search-expand {
-    display: none;
     position: absolute;
     top: 100%;
     inset-inline: 0;
@@ -283,8 +297,23 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     box-shadow: 0 14px 36px rgba(92, 64, 51, 0.12);
     padding: 1rem 1rem 1.2rem;
     z-index: 1050;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: top center;
+    transform: translateY(-6px) scale(0.98);
+    transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), visibility 140ms var(--ease-out);
 }
-.search-wrapper.active .search-expand { display: block; }
+.search-wrapper.active .search-expand {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), visibility 180ms var(--ease-out);
+}
+.search-wrapper[data-instant] .search-expand {
+    transition-duration: 0ms !important;
+}
 .search-expand-inner {
     max-width: 640px;
     margin: 0 auto;
@@ -463,37 +492,66 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     font-size: clamp(1.1rem, 2vw, 1.35rem);
     font-weight: 700;
     color: var(--accent-action);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
 }
 
-/* Choreographed First-Load Hero Wave (One-shot, shrinking gaps) */
+.hero-role-item {
+    display: inline-block;
+}
+
+.hero-role-sep {
+    opacity: 0.65;
+}
+
+/* Choreographed First-Load Hero Print-Curtain Reveal + Staggered Roles */
+@keyframes heroCurtainReveal {
+    from {
+        opacity: 0;
+        clip-path: inset(0 0 8% 0 round 18px);
+    }
+    to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0 round 18px);
+    }
+}
+@keyframes heroImageSettle {
+    from {
+        transform: scale(1.045);
+    }
+    to {
+        transform: scale(1);
+    }
+}
 @keyframes heroWaveUp {
     from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(14px);
     }
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
-@keyframes heroWaveMedia {
-    from {
-        opacity: 0;
-        transform: scale(0.985);
+@media (prefers-reduced-motion: no-preference) {
+    .hero-enter-media {
+        animation: heroCurtainReveal 680ms var(--ease-in-out) 0ms both;
     }
-    to {
-        opacity: 1;
-        transform: scale(1);
+    .hero-enter-media .hero-artwork-img {
+        animation: heroImageSettle 780ms var(--ease-out) 0ms both;
     }
-}
-.hero-enter-media {
-    animation: heroWaveMedia 460ms var(--ease-out) 0ms both;
-}
-.hero-enter-lead {
-    animation: heroWaveUp 420ms var(--ease-out) 60ms both;
-}
-.hero-enter-support {
-    animation: heroWaveUp 380ms var(--ease-out) 110ms both;
+    .hero-enter-lead {
+        animation: heroWaveUp 420ms var(--ease-out) 120ms both;
+    }
+    .hero-role-item {
+        animation: heroWaveUp 360ms var(--ease-out) var(--role-delay, 170ms) both;
+    }
+    .hero-role-sep {
+        animation: heroWaveUp 320ms var(--ease-out) 210ms both;
+    }
 }
 
 @media (max-width: 576px) {
@@ -1273,26 +1331,28 @@ footer p {
     top: 0; left: 0; right: 0; bottom: 0;
     border: 2px solid var(--secondary-color);
     border-radius: 20px;
-    transform: rotate(3deg);
+    rotate: 3deg;
+    scale: 1;
     z-index: 0;
-    transition: transform 280ms var(--ease-out);
+    transition: rotate 300ms var(--ease-out), scale 300ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .about-img-frame:hover::before {
-        transform: rotate(0deg) scale(1.02);
+        rotate: 0deg;
+        scale: 1.02;
     }
 }
 
-/* Native CSS Scroll-Driven Parallax Depth for About Portrait Frame */
+/* Scroll-Driven Parallax Depth on `translate` (never collides with hover `rotate`/`scale`) */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
         @keyframes archivalFrameDrift {
             from {
-                transform: rotate(3.5deg) translateY(10px);
+                translate: 0 10px;
             }
             to {
-                transform: rotate(1.5deg) translateY(-10px);
+                translate: 0 -10px;
             }
         }
         .about-img-frame::before {
@@ -1319,13 +1379,25 @@ footer p {
     border: 8px solid #fff;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .reveal-left .about-img {
+        clip-path: inset(0 0 100% 0 round 16px);
+        transition: clip-path 620ms var(--ease-in-out);
+    }
+    .reveal-left.visible .about-img {
+        clip-path: inset(0 0 0 0 round 16px);
+    }
+}
+
 .hub-overlay-title {
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
     letter-spacing: 0;
+    transition: transform 220ms var(--ease-out);
 }
 
 .hub-preview-card {
-    transition: transform var(--duration-ui) var(--ease-out), box-shadow var(--duration-ui) var(--ease-out);
+    transition: transform 280ms var(--ease-out), box-shadow var(--duration-ui) var(--ease-out);
+    transform-style: preserve-3d;
 }
 .hub-img-wrap {
     aspect-ratio: 440/585;
@@ -1353,6 +1425,9 @@ footer p {
     }
     .hub-preview-card:hover .hub-zoom {
         transform: scale(1.03);
+    }
+    .hub-preview-card:hover .hub-overlay-title {
+        transform: translateY(-4px);
     }
     .hub-preview-card:hover .btn-reveal {
         opacity: 1;
@@ -2691,9 +2766,15 @@ html.view-desktop .about-photo {
     .video-overlay-inner,
     .view-panel,
     .navbar-custom .dropdown-menu,
+    .search-expand,
     .archive-toast {
         transform: none !important;
         transition: opacity 150ms ease, visibility 150ms ease !important;
+    }
+
+    .article-card-enter {
+        transform: none !important;
+        transition: opacity 150ms ease !important;
     }
 
     .archive-toast-progress {

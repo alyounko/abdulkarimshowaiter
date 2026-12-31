@@ -49,7 +49,13 @@
 
                 <div class="hero-simple-caption" id="hero-panel">
                     <h1 class="brand-font fw-bold hero-title hero-enter-lead mb-1">د. عبد الكريم الشويطر</h1>
-                    <p class="hero-roles hero-enter-support mb-0" id="heroTyping">طبيب &bull; شاعر &bull; فنان تشكيلي</p>
+                    <p class="hero-roles mb-0" id="heroTyping">
+                        <span class="hero-role-item" style="--role-delay: 170ms">طبيب</span>
+                        <span class="hero-role-sep" aria-hidden="true">&bull;</span>
+                        <span class="hero-role-item" style="--role-delay: 225ms">شاعر</span>
+                        <span class="hero-role-sep" aria-hidden="true">&bull;</span>
+                        <span class="hero-role-item" style="--role-delay: 265ms">فنان تشكيلي</span>
+                    </p>
                 </div>
             </div>
         </div>

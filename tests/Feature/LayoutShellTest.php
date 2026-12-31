@@ -32,7 +32,12 @@ it('renders the navbar with canonical archive and inquiry routes', function (): 
         ->assertSee('href="/interviews"', false)
         ->assertSee('href="/contact"', false)
         ->assertSee('href="/privacy"', false)
-        ->assertSee('id="globalSearchInput"', false);
+        ->assertSee('id="globalSearchInput"', false)
+        ->assertSee('<script type="speculationrules">', false);
+
+    // AI Portraits is a subpage linked from the homepage showcase, not a top-level navbar link
+    preg_match('/<nav\b[^>]*>[\s\S]*?<\/nav>/', (string) $response->getContent(), $navMatch);
+    expect($navMatch[0] ?? '')->not->toContain('href="/ai-portraits"');
 });
 
 it('renders the footer and view-switcher controls', function (): void {

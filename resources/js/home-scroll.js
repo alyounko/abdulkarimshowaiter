@@ -114,6 +114,78 @@ function initArchivalSheen() {
     });
 }
 
+function initShowcaseTilt() {
+    if (
+        prefersReducedMotion() ||
+        !window.matchMedia ||
+        !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
+        return;
+    }
+
+    const cards = document.querySelectorAll('.hub-preview-card');
+    if (!cards.length) {
+        return;
+    }
+
+    const MAX_TILT_DEG = 3.2;
+    const LERP = 0.14;
+
+    cards.forEach((card) => {
+        let targetRx = 0;
+        let targetRy = 0;
+        let currentRx = 0;
+        let currentRy = 0;
+        let hovering = false;
+        let rafId = null;
+
+        const tick = () => {
+            currentRx += (targetRx - currentRx) * LERP;
+            currentRy += (targetRy - currentRy) * LERP;
+
+            const settled = !hovering && Math.abs(currentRx) < 0.03 && Math.abs(currentRy) < 0.03;
+            if (settled) {
+                card.style.transform = '';
+                card.style.transition = '';
+                rafId = null;
+                return;
+            }
+
+            const lift = hovering ? -4 : 0;
+            card.style.transform = `perspective(900px) rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg) translateY(${lift}px)`;
+            rafId = window.requestAnimationFrame(tick);
+        };
+
+        card.addEventListener('pointerenter', () => {
+            hovering = true;
+            card.style.transition = 'box-shadow var(--duration-ui) var(--ease-out)';
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(tick);
+            }
+        }, { passive: true });
+
+        card.addEventListener('pointermove', (event) => {
+            const rect = card.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) {
+                return;
+            }
+            const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+            targetRy = nx * MAX_TILT_DEG;
+            targetRx = -ny * MAX_TILT_DEG;
+        }, { passive: true });
+
+        card.addEventListener('pointerleave', () => {
+            hovering = false;
+            targetRx = 0;
+            targetRy = 0;
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(tick);
+            }
+        }, { passive: true });
+    });
+}
+
 function animateCounter(el, delayMs) {
     const target = Number.parseInt(el.getAttribute('data-target') || '0', 10);
     if (!Number.isFinite(target) || target <= 0) {
@@ -338,6 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSmoothScrollLinks();
     initScrollProgress();
     initArchivalSheen();
+    initShowcaseTilt();
     initStatsWave();
     initRevealAnimations();
     initQuoteCarousel();

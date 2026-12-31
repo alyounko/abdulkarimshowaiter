@@ -89,11 +89,29 @@ async function fetchArticles() {
         const hasMore = Boolean(data.has_more);
         const total = typeof data.total === 'number' ? data.total : null;
 
+        const reducedMotion = Boolean(
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        );
+        const staggerDelays = [0, 40, 75, 105, 130, 150];
+        const newlyAdded = [];
+
         const fragment = document.createDocumentFragment();
-        items.forEach((item) => {
-            fragment.appendChild(buildWritingCard(item));
+        items.forEach((item, index) => {
+            const cardCol = buildWritingCard(item);
+            if (!reducedMotion) {
+                cardCol.classList.add('article-card-enter');
+                cardCol.style.setProperty('--enter-delay', `${staggerDelays[index % staggerDelays.length]}ms`);
+                newlyAdded.push(cardCol);
+            }
+            fragment.appendChild(cardCol);
         });
         container.appendChild(fragment);
+
+        if (newlyAdded.length) {
+            window.requestAnimationFrame(() => {
+                newlyAdded.forEach((el) => el.classList.add('is-entered'));
+            });
+        }
 
         if (items.length > 0) {
             currentPage++;

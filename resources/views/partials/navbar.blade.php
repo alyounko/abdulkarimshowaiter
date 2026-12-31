@@ -3,8 +3,7 @@
         ['label' => 'الرئيسية', 'path' => '/', 'patterns' => ['/']],
         ['label' => 'نبذة', 'path' => '/about', 'patterns' => ['about']],
         ['label' => 'الأعمال الأدبية', 'path' => '/literature', 'patterns' => ['literature*', 'books*', 'diwans*', 'articles*', 'poems*', 'essays*', 'publications*']],
-        ['label' => 'الأعمال الفنية', 'path' => '/artworks', 'patterns' => ['artworks*']],
-        ['label' => 'تحوّلات فنية', 'path' => '/ai-portraits', 'patterns' => ['ai-portraits*']],
+        ['label' => 'الأعمال الفنية', 'path' => '/artworks', 'patterns' => ['artworks*', 'ai-portraits*']],
         ['label' => 'المقابلات', 'path' => '/interviews', 'patterns' => ['interviews*']],
         ['label' => 'تواصل معنا', 'path' => '/contact', 'patterns' => ['contact*']],
     ];

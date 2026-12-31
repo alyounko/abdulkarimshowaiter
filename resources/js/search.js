@@ -190,12 +190,17 @@ export function initGlobalSearch() {
         results.style.display = 'none';
     };
 
-    const closeSearch = () => {
+    const closeSearch = (instant = false) => {
         if (abortController) {
             abortController.abort();
             abortController = null;
         }
         clearTimeout(debounceTimer);
+        if (instant) {
+            wrapper.setAttribute('data-instant', '');
+        } else {
+            wrapper.removeAttribute('data-instant');
+        }
         isOpen = false;
         wrapper.classList.remove('active');
         toggle.setAttribute('aria-expanded', 'false');
@@ -234,7 +239,12 @@ export function initGlobalSearch() {
         }
     };
 
-    const openSearch = () => {
+    const openSearch = (instant = false) => {
+        if (instant) {
+            wrapper.setAttribute('data-instant', '');
+        } else {
+            wrapper.removeAttribute('data-instant');
+        }
         isOpen = true;
         wrapper.classList.add('active');
         toggle.setAttribute('aria-expanded', 'true');
@@ -246,15 +256,15 @@ export function initGlobalSearch() {
         event.stopPropagation();
 
         if (isOpen) {
-            closeSearch();
+            closeSearch(false);
             return;
         }
 
-        openSearch();
+        openSearch(false);
     });
 
     closeBtn?.addEventListener('click', () => {
-        closeSearch();
+        closeSearch(false);
         toggle.focus();
     });
 
@@ -270,12 +280,12 @@ export function initGlobalSearch() {
             return;
         }
         event.preventDefault();
-        openSearch();
+        openSearch(true);
     });
 
     document.addEventListener('click', (event) => {
         if (isOpen && event.target instanceof Node && !wrapper.contains(event.target)) {
-            closeSearch();
+            closeSearch(false);
         }
     });
 
@@ -299,7 +309,7 @@ export function initGlobalSearch() {
 
     input.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
-            closeSearch();
+            closeSearch(true);
         }
     });
 }
