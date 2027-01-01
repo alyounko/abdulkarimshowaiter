@@ -412,8 +412,8 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
 
         $entries = $this->coreHubSitemapEntries([
             '/' => ['/media/theme/og-share.jpg'],
-            '/artworks' => $galleryImages->get('artworks', []),
-            '/ai-portraits' => $galleryImages->get('ai_portraits', []),
+            '/artworks' => $galleryImages->get(GalleryCollection::Artwork->value, []),
+            '/ai-portraits' => $galleryImages->get(GalleryCollection::AiPortrait->value, []),
         ]);
 
         $publications = PublicationRecord::query()
