@@ -409,7 +409,7 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             ->toContain('set net:timeout')
             ->toContain('set net:max-retries')
             ->toContain('--env-password')
-            ->toContain(':21')
+            ->toContain('-p 21')
             ->toContain('${{ secrets.INFINITYFREE_FTP_SERVER }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_USERNAME }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_PASSWORD }}')

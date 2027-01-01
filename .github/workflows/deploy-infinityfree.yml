@@ -88,6 +88,10 @@ jobs:
           FORCE_FULL_SYNC: ${{ inputs.force_full_sync || false }}
         run: |
           set -euo pipefail
+          LFTP_HOST="$(printf '%s' "${LFTP_HOST}" | tr -d '\r\n')"
+          LFTP_USER="$(printf '%s' "${LFTP_USER}" | tr -d '\r\n')"
+          export LFTP_PASSWORD="$(printf '%s' "${LFTP_PASSWORD}" | tr -d '\r\n')"
+          LFTP_SERVER_DIR="$(printf '%s' "${LFTP_SERVER_DIR}" | tr -d '\r\n')"
           REMOTE_DIR="${LFTP_SERVER_DIR%/}"
           REMOTE_DIR="${REMOTE_DIR:-/}"
           HEAVY_FLAGS="--reverse --delete --no-perms --no-umask --parallel=3 --verbose=1"
@@ -95,11 +99,12 @@ jobs:
             HEAVY_FLAGS="${HEAVY_FLAGS} --ignore-time"
           fi
 
-          lftp --env-password -u "${LFTP_USER}" "ftp://${LFTP_HOST}:21" <<LFTP_SCRIPT
+          lftp <<LFTP_SCRIPT
           set cmd:fail-exit true
           set dns:order "inet"
           set ftp:passive-mode true
           set ftp:ssl-allow true
+          set ftp:ssl-auth TLS
           set ftp:ssl-force true
           set ftp:ssl-protect-data true
           set ftp:ssl-protect-list true
@@ -110,6 +115,9 @@ jobs:
           set net:reconnect-interval-base 3
           set net:reconnect-interval-multiplier 1
           set xfer:clobber true
+
+          open --env-password -u "${LFTP_USER}" -p 21 "ftp://${LFTP_HOST}"
+          cd "${REMOTE_DIR}"
 
           mkdir -pf "${REMOTE_DIR}/vendor"
           mkdir -pf "${REMOTE_DIR}/public/media"
