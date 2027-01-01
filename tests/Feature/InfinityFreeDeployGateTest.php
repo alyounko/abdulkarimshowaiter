@@ -408,7 +408,7 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             ->toContain('set ssl:verify-certificate true')
             ->toContain('set net:timeout')
             ->toContain('set net:max-retries')
-            ->toContain('--env-password')
+            ->toContain('user "${LFTP_USER}"')
             ->toContain('-p 21')
             ->toContain('${{ secrets.INFINITYFREE_FTP_SERVER }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_USERNAME }}')

@@ -90,7 +90,9 @@ jobs:
           set -euo pipefail
           LFTP_HOST="$(printf '%s' "${LFTP_HOST}" | tr -d '\r\n')"
           LFTP_USER="$(printf '%s' "${LFTP_USER}" | tr -d '\r\n')"
-          export LFTP_PASSWORD="$(printf '%s' "${LFTP_PASSWORD}" | tr -d '\r\n')"
+          LFTP_PASSWORD="$(printf '%s' "${LFTP_PASSWORD}" | tr -d '\r\n')"
+          LFTP_PASS_ESC="${LFTP_PASSWORD//\\/\\\\}"
+          LFTP_PASS_ESC="${LFTP_PASS_ESC//\"/\\\"}"
           LFTP_SERVER_DIR="$(printf '%s' "${LFTP_SERVER_DIR}" | tr -d '\r\n')"
           REMOTE_DIR="${LFTP_SERVER_DIR%/}"
           REMOTE_DIR="${REMOTE_DIR:-/}"
@@ -116,7 +118,8 @@ jobs:
           set net:reconnect-interval-multiplier 1
           set xfer:clobber true
 
-          open -u "${LFTP_USER}" --env-password -p 21 "ftp://${LFTP_HOST}"
+          open -p 21 "ftp://${LFTP_HOST}"
+          user "${LFTP_USER}" "${LFTP_PASS_ESC}"
           cd "${REMOTE_DIR}"
 
           mkdir -pf "${REMOTE_DIR}/vendor"
