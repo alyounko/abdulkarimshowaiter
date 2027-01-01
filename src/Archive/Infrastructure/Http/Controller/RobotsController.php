@@ -37,6 +37,7 @@ final readonly class RobotsController
             'User-agent: *',
             'Allow: /',
             'Disallow: /api/',
+            'Disallow: /cdn-cgi/',
             '',
         ];
 
@@ -44,6 +45,7 @@ final readonly class RobotsController
             $lines[] = 'User-agent: '.$crawler;
             $lines[] = 'Allow: /';
             $lines[] = 'Disallow: /api/';
+            $lines[] = 'Disallow: /cdn-cgi/';
             $lines[] = '';
         }
 

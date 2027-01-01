@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
     <url>
         <loc>https://abdulkarimshowaiter.me/</loc>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/theme/og-share.jpg</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/about</loc>
@@ -64,41 +67,65 @@
         <loc>https://abdulkarimshowaiter.me/publications/mahrajan-al-huruf/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/mahrajan-al-huruf-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/hilal-al-ghurbah/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/hilal-al-ghurbah-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/shir-al-hallaj-wa-falsafatuhu/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/shir-al-hallaj-wa-falsafatuhu-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/rahil-fi-abad-al-abjadiyah/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/rahil-fi-abad-al-abjadiyah-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/al-arad-wa-al-alamat-al-tibbiyah/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/al-arad-wa-al-alamat-al-tibbiyah-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/dairat-al-milh/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/dairat-al-milh-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/atbaq-shiriyah/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/atbaq-shiriyah-cover.png</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/publications/hiwariyah-shiriyah/read</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
+        <image:image>
+            <image:loc>https://abdulkarimshowaiter.me/media/publications/hiwariyah-shiriyah-cover.jpg</image:loc>
+        </image:image>
     </url>
     <url>
         <loc>https://abdulkarimshowaiter.me/articles/yahya-ahmed-al-shuaibi</loc>

@@ -400,19 +400,38 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
      */
     public function sitemapEntries(): array
     {
-        $entries = $this->coreHubSitemapEntries();
+        $galleryImages = GalleryItemRecord::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['collection', 'image_path'])
+            ->groupBy('collection')
+            ->map(static fn ($items): array => array_values(array_filter(
+                $items->pluck('image_path')->all(),
+                static fn (mixed $path): bool => is_string($path) && $path !== '',
+            )));
+
+        $entries = $this->coreHubSitemapEntries([
+            '/' => ['/media/theme/og-share.jpg'],
+            '/artworks' => $galleryImages->get('artworks', []),
+            '/ai-portraits' => $galleryImages->get('ai_portraits', []),
+        ]);
 
         $publications = PublicationRecord::query()
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get(['slug']);
+            ->get(['slug', 'cover_path']);
 
         foreach ($publications as $publication) {
+            $coverImages = is_string($publication->cover_path) && $publication->cover_path !== ''
+                ? [$publication->cover_path]
+                : [];
+
             $entries[] = new SitemapEntryView(
                 path: '/publications/'.$publication->slug.'/read',
                 lastModified: null,
                 changeFreq: 'monthly',
                 priority: '0.8',
+                images: $coverImages,
             );
         }
 
@@ -462,9 +481,10 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
     }
 
     /**
+     * @param  array<string, list<string>>  $hubImages
      * @return list<SitemapEntryView>
      */
-    private function coreHubSitemapEntries(): array
+    private function coreHubSitemapEntries(array $hubImages = []): array
     {
         $hubs = [
             ['/', 'weekly', '1.0'],
@@ -487,6 +507,7 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
                 lastModified: null,
                 changeFreq: $hub[1],
                 priority: $hub[2],
+                images: $hubImages[$hub[0]] ?? [],
             ),
             $hubs,
         );
