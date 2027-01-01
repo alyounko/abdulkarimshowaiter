@@ -17,6 +17,7 @@
     <meta name="viewport" content="{{ $resolvedViewport }}">
     <meta name="theme-color" content="#5c4033">
     <meta name="robots" content="@yield('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')">
+    <meta http-equiv="content-language" content="ar">
     <meta name="author" content="د. عبد الكريم الشويطر">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
