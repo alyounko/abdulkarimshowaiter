@@ -66,112 +66,18 @@ jobs:
       - name: Verify InfinityFree size, inode, and cache gate before upload
         run: php scripts/verify-infinityfree-bundle.php .
 
-      - name: Install lftp for resilient Explicit FTPS sync
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp
-
       # InfinityFree Pure-FTPd endpoint: ftpupload.net:21 (Explicit FTPS over TLS, IPv4).
-      # Uses lftp instead of SamKirkland/FTP-Deploy-Action because Node 24/OpenSSL 3.5 basic-ftp
-      # crashes on 0-byte files (ERR_SSL_TLSV1_ALERT_DECODE_ERROR) and lacks retries/parallelism.
-      # Three-pass mirror tuned for iFastNet Pure-FTPd:
-      #   1) vendor/ (text/PHP only) syncs with --ignore-time --parallel=3 for fast incremental deploys.
-      #   2) public/media/ syncs sequentially (--parallel=1, ftp:rest-stor false) with --only-missing
-      #      because InfinityFree re-encodes uploaded images in place (changing byte sizes).
-      #   3) App code, views, config, and hashed Vite build assets sync without --ignore-time so every
-      #      code edit ships even when byte size is unchanged.
-      # All excludes protect live .env and runtime storage/ from both upload and --delete.
-      - name: Upload verified bundle via Explicit FTPS (lftp)
+      # Uses Python's OpenSSL-backed ftplib.FTP_TLS (scripts/deploy-infinityfree-ftps.py):
+      #   - Immune to Node 24/basic-ftp 0-byte TLS decode crashes and lftp/GnuTLS 16 KB
+      #     record truncations that leave mode-0000 stubs on Pure-FTPd.
+      #   - Uses a gzipped SHA-256 manifest (.deploy-manifest.json.gz) so future deploys
+      #     upload only changed files in seconds and ignore InfinityFree's in-place image re-encoding.
+      #   - Strictly excludes .env, runtime storage/, and dev/test files from upload and delete.
+      - name: Upload verified bundle via Explicit FTPS (Python OpenSSL)
         env:
-          LFTP_HOST: ${{ secrets.INFINITYFREE_FTP_SERVER }}
-          LFTP_USER: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
-          LFTP_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
-          LFTP_SERVER_DIR: ${{ secrets.INFINITYFREE_SERVER_DIR }}
+          FTPS_HOST: ${{ secrets.INFINITYFREE_FTP_SERVER }}
+          FTPS_USER: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
+          FTPS_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
+          FTPS_SERVER_DIR: ${{ secrets.INFINITYFREE_SERVER_DIR }}
           FORCE_FULL_SYNC: ${{ inputs.force_full_sync || false }}
-        run: |
-          set -euo pipefail
-          LFTP_HOST="$(printf '%s' "${LFTP_HOST}" | tr -d '\r\n')"
-          LFTP_USER="$(printf '%s' "${LFTP_USER}" | tr -d '\r\n')"
-          LFTP_PASSWORD="$(printf '%s' "${LFTP_PASSWORD}" | tr -d '\r\n')"
-          LFTP_PASS_ESC="${LFTP_PASSWORD//\\/\\\\}"
-          LFTP_PASS_ESC="${LFTP_PASS_ESC//\"/\\\"}"
-          LFTP_SERVER_DIR="$(printf '%s' "${LFTP_SERVER_DIR}" | tr -d '\r\n')"
-          REMOTE_DIR="${LFTP_SERVER_DIR%/}"
-          REMOTE_DIR="${REMOTE_DIR:-/}"
-          VENDOR_FLAGS="--reverse --delete --no-perms --no-umask --parallel=3 --verbose=1"
-          MEDIA_FLAGS="--reverse --delete --no-perms --no-umask --parallel=1 --verbose=1"
-          if [ "${FORCE_FULL_SYNC}" != "true" ]; then
-            VENDOR_FLAGS="${VENDOR_FLAGS} --ignore-time"
-            MEDIA_FLAGS="${MEDIA_FLAGS} --only-missing"
-          fi
-
-          lftp <<LFTP_SCRIPT
-          set cmd:fail-exit true
-          set dns:order "inet"
-          set ftp:passive-mode true
-          set ftp:rest-stor false
-          set ftp:use-allo false
-          set ftp:use-site-utime false
-          set ftp:use-site-utime2 false
-          set ftp:ssl-allow true
-          set ftp:ssl-auth TLS
-          set ftp:ssl-force true
-          set ftp:ssl-protect-data true
-          set ftp:ssl-protect-list true
-          set ssl:verify-certificate true
-          set net:connection-limit 3
-          set net:timeout 30
-          set net:max-retries 10
-          set net:reconnect-interval-base 3
-          set net:reconnect-interval-multiplier 1
-          set xfer:clobber true
-
-          open -p 21 "ftp://${LFTP_HOST}"
-          user "${LFTP_USER}" "${LFTP_PASS_ESC}"
-          cd "${REMOTE_DIR}"
-
-          mkdir -pf "${REMOTE_DIR}/vendor"
-          mkdir -pf "${REMOTE_DIR}/public/media"
-          mkdir -pf "${REMOTE_DIR}/storage/logs"
-          mkdir -pf "${REMOTE_DIR}/storage/framework/cache/data"
-          mkdir -pf "${REMOTE_DIR}/storage/framework/sessions"
-          mkdir -pf "${REMOTE_DIR}/storage/framework/views"
-          mkdir -pf "${REMOTE_DIR}/bootstrap/cache"
-
-          mirror ${VENDOR_FLAGS} \
-            --exclude '^\.git' \
-            vendor "${REMOTE_DIR}/vendor"
-
-          mirror ${MEDIA_FLAGS} \
-            --exclude '^\.git' \
-            public/media "${REMOTE_DIR}/public/media"
-
-          mirror --reverse --delete --no-perms --no-umask --parallel=3 --verbose=1 \
-            --exclude '^vendor/' \
-            --exclude '^public/media/' \
-            --exclude '^\.env(\.|$)' \
-            --exclude '^\.git' \
-            --exclude '^\.github/' \
-            --exclude '^\.editorconfig$' \
-            --exclude '^AGENTS\.md$' \
-            --exclude '^GLOSSARY-MAP\.md$' \
-            --exclude '^package\.json$' \
-            --exclude '^package-lock\.json$' \
-            --exclude '^phpstan\.neon$' \
-            --exclude '^phpunit\.xml$' \
-            --exclude '^pint\.json$' \
-            --exclude '^vite\.config\.js$' \
-            --exclude '^node_modules/' \
-            --exclude '^scripts/' \
-            --exclude '^tests/' \
-            --exclude '^docs/' \
-            --exclude '^storage/logs/' \
-            --exclude '^storage/framework/views/.*\.php$' \
-            --exclude '^storage/framework/cache/data/' \
-            --exclude '^storage/framework/sessions/' \
-            --exclude '^bootstrap/cache/config\.php$' \
-            --exclude '^database/.*\.sqlite' \
-            . "${REMOTE_DIR}"
-
-          bye
-          LFTP_SCRIPT
+        run: python3 scripts/deploy-infinityfree-ftps.py

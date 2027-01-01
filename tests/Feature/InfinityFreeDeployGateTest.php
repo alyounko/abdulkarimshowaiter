@@ -400,16 +400,12 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             expect($triggers['push'])->toBeArray()->toHaveKey('tags')->not->toHaveKey('branches');
         }
 
+        $deployerPath = base_path('scripts/deploy-infinityfree-ftps.py');
+        expect($deployerPath)->toBeFile();
+        $deployerRaw = (string) file_get_contents($deployerPath);
+
         expect($raw)
-            ->toContain('lftp')
-            ->toContain('set dns:order "inet"')
-            ->toContain('set ftp:ssl-force true')
-            ->toContain('set ftp:ssl-protect-data true')
-            ->toContain('set ssl:verify-certificate true')
-            ->toContain('set net:timeout')
-            ->toContain('set net:max-retries')
-            ->toContain('user "${LFTP_USER}"')
-            ->toContain('-p 21')
+            ->toContain('python3 scripts/deploy-infinityfree-ftps.py')
             ->toContain('${{ secrets.INFINITYFREE_FTP_SERVER }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_USERNAME }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_PASSWORD }}')
@@ -417,31 +413,39 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             ->toContain('CACHE_STORE=array php artisan optimize:clear')
             ->toContain('php scripts/verify-infinityfree-bundle.php');
 
+        expect($deployerRaw)
+            ->toContain('ftplib.FTP_TLS')
+            ->toContain('socket.AF_INET')
+            ->toContain('ssl.CERT_REQUIRED')
+            ->toContain('prot_p()')
+            ->toContain('CONNECT_TIMEOUT_SECONDS')
+            ->toContain('MAX_ATTEMPTS');
+
         foreach ([
-            '^\.env(\.|$)',
-            '^storage/logs/',
-            '^storage/framework/views/.*\.php$',
-            '^storage/framework/cache/data/',
-            '^storage/framework/sessions/',
-            '^bootstrap/cache/config\.php$',
-            '^database/.*\.sqlite',
-            '^tests/',
-            '^docs/',
-            '^scripts/',
-            '^node_modules/',
-            '^phpunit\.xml$',
-            '^phpstan\.neon$',
-            '^pint\.json$',
-            '^package\.json$',
-            '^package-lock\.json$',
-            '^vite\.config\.js$',
-            '^AGENTS\.md$',
-            '^GLOSSARY-MAP\.md$',
-            '^\.editorconfig$',
-            '^\.git',
-            '^\.github/',
+            '".env"',
+            '"storage/logs/"',
+            '"storage/framework/views/"',
+            '"storage/framework/cache/data/"',
+            '"storage/framework/sessions/"',
+            '"bootstrap/cache/config.php"',
+            '"*.sqlite*"',
+            '"tests"',
+            '"docs"',
+            '"scripts"',
+            '"node_modules"',
+            '"phpunit.xml"',
+            '"phpstan.neon"',
+            '"pint.json"',
+            '"package.json"',
+            '"package-lock.json"',
+            '"vite.config.js"',
+            '"AGENTS.md"',
+            '"GLOSSARY-MAP.md"',
+            '".editorconfig"',
+            '".git"',
+            '".github"',
         ] as $excludedPattern) {
-            expect($raw)->toContain($excludedPattern);
+            expect($deployerRaw)->toContain($excludedPattern);
         }
     });
 });
