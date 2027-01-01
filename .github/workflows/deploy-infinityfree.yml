@@ -74,9 +74,11 @@ jobs:
       # InfinityFree Pure-FTPd endpoint: ftpupload.net:21 (Explicit FTPS over TLS, IPv4).
       # Uses lftp instead of SamKirkland/FTP-Deploy-Action because Node 24/OpenSSL 3.5 basic-ftp
       # crashes on 0-byte files (ERR_SSL_TLSV1_ALERT_DECODE_ERROR) and lacks retries/parallelism.
-      # Two-pass mirror:
-      #   1) vendor/ and public/media/ sync with --ignore-time (size-based) for fast incremental deploys.
-      #   2) App code, views, config, and hashed Vite build assets sync without --ignore-time so every
+      # Three-pass mirror tuned for iFastNet Pure-FTPd:
+      #   1) vendor/ (text/PHP only) syncs with --ignore-time --parallel=3 for fast incremental deploys.
+      #   2) public/media/ syncs sequentially (--parallel=1, ftp:rest-stor false) with --only-missing
+      #      because InfinityFree re-encodes uploaded images in place (changing byte sizes).
+      #   3) App code, views, config, and hashed Vite build assets sync without --ignore-time so every
       #      code edit ships even when byte size is unchanged.
       # All excludes protect live .env and runtime storage/ from both upload and --delete.
       - name: Upload verified bundle via Explicit FTPS (lftp)
@@ -96,15 +98,21 @@ jobs:
           LFTP_SERVER_DIR="$(printf '%s' "${LFTP_SERVER_DIR}" | tr -d '\r\n')"
           REMOTE_DIR="${LFTP_SERVER_DIR%/}"
           REMOTE_DIR="${REMOTE_DIR:-/}"
-          HEAVY_FLAGS="--reverse --delete --no-perms --no-umask --parallel=3 --verbose=1"
+          VENDOR_FLAGS="--reverse --delete --no-perms --no-umask --parallel=3 --verbose=1"
+          MEDIA_FLAGS="--reverse --delete --no-perms --no-umask --parallel=1 --verbose=1"
           if [ "${FORCE_FULL_SYNC}" != "true" ]; then
-            HEAVY_FLAGS="${HEAVY_FLAGS} --ignore-time"
+            VENDOR_FLAGS="${VENDOR_FLAGS} --ignore-time"
+            MEDIA_FLAGS="${MEDIA_FLAGS} --only-missing"
           fi
 
           lftp <<LFTP_SCRIPT
           set cmd:fail-exit true
           set dns:order "inet"
           set ftp:passive-mode true
+          set ftp:rest-stor false
+          set ftp:use-allo false
+          set ftp:use-site-utime false
+          set ftp:use-site-utime2 false
           set ftp:ssl-allow true
           set ftp:ssl-auth TLS
           set ftp:ssl-force true
@@ -130,11 +138,11 @@ jobs:
           mkdir -pf "${REMOTE_DIR}/storage/framework/views"
           mkdir -pf "${REMOTE_DIR}/bootstrap/cache"
 
-          mirror ${HEAVY_FLAGS} \
+          mirror ${VENDOR_FLAGS} \
             --exclude '^\.git' \
             vendor "${REMOTE_DIR}/vendor"
 
-          mirror ${HEAVY_FLAGS} \
+          mirror ${MEDIA_FLAGS} \
             --exclude '^\.git' \
             public/media "${REMOTE_DIR}/public/media"
 
