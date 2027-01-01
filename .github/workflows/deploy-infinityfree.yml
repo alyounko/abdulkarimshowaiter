@@ -116,7 +116,7 @@ jobs:
           set net:reconnect-interval-multiplier 1
           set xfer:clobber true
 
-          open --env-password -u "${LFTP_USER}" -p 21 "ftp://${LFTP_HOST}"
+          open -u "${LFTP_USER}" --env-password -p 21 "ftp://${LFTP_HOST}"
           cd "${REMOTE_DIR}"
 
           mkdir -pf "${REMOTE_DIR}/vendor"
