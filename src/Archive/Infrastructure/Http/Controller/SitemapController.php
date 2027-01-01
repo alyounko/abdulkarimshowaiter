@@ -14,7 +14,7 @@ final readonly class SitemapController
         $rawUrl = config('app.url');
         $baseUrl = rtrim(is_string($rawUrl) && $rawUrl !== '' ? $rawUrl : 'http://localhost', '/');
 
-        $xml = view('seo.sitemap', [
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".view('seo.sitemap', [
             'baseUrl' => $baseUrl,
             'entries' => $catalog->sitemapEntries(),
         ])->render();
