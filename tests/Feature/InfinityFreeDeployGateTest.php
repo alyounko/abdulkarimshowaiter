@@ -401,10 +401,15 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
         }
 
         expect($raw)
-            ->toContain('SamKirkland/FTP-Deploy-Action@v4.3.5')
-            ->toContain('NODE_OPTIONS: --dns-result-order=ipv4first')
-            ->toContain('protocol: ftps')
-            ->toContain('port: 21')
+            ->toContain('lftp')
+            ->toContain('set dns:order "inet"')
+            ->toContain('set ftp:ssl-force true')
+            ->toContain('set ftp:ssl-protect-data true')
+            ->toContain('set ssl:verify-certificate true')
+            ->toContain('set net:timeout')
+            ->toContain('set net:max-retries')
+            ->toContain('--env-password')
+            ->toContain(':21')
             ->toContain('${{ secrets.INFINITYFREE_FTP_SERVER }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_USERNAME }}')
             ->toContain('${{ secrets.INFINITYFREE_FTP_PASSWORD }}')
@@ -413,25 +418,28 @@ describe('GitHub Actions CI and Explicit FTPS deploy workflows', function (): vo
             ->toContain('php scripts/verify-infinityfree-bundle.php');
 
         foreach ([
-            '.env',
-            'storage/logs/**',
-            'storage/framework/views/*.php',
-            'bootstrap/cache/config.php',
-            'tests/**',
-            'docs/**',
-            'scripts/**',
-            'node_modules/**',
-            'phpunit.xml',
-            'phpstan.neon',
-            'pint.json',
-            'package.json',
-            'package-lock.json',
-            'vite.config.js',
-            'AGENTS.md',
-            'GLOSSARY-MAP.md',
-            '.editorconfig',
-            '.git*',
-            '.github/**',
+            '^\.env(\.|$)',
+            '^storage/logs/',
+            '^storage/framework/views/.*\.php$',
+            '^storage/framework/cache/data/',
+            '^storage/framework/sessions/',
+            '^bootstrap/cache/config\.php$',
+            '^database/.*\.sqlite',
+            '^tests/',
+            '^docs/',
+            '^scripts/',
+            '^node_modules/',
+            '^phpunit\.xml$',
+            '^phpstan\.neon$',
+            '^pint\.json$',
+            '^package\.json$',
+            '^package-lock\.json$',
+            '^vite\.config\.js$',
+            '^AGENTS\.md$',
+            '^GLOSSARY-MAP\.md$',
+            '^\.editorconfig$',
+            '^\.git',
+            '^\.github/',
         ] as $excludedPattern) {
             expect($raw)->toContain($excludedPattern);
         }

@@ -2,6 +2,12 @@ name: Deploy to InfinityFree (Explicit FTPS)
 
 on:
   workflow_dispatch:
+    inputs:
+      force_full_sync:
+        description: 'Force re-upload of vendor/ and public/media/ (ignores size-only optimization)'
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - 'v*'
@@ -17,6 +23,7 @@ jobs:
   deploy:
     name: Build, Gate, and Deploy over Explicit FTPS
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -59,41 +66,93 @@ jobs:
       - name: Verify InfinityFree size, inode, and cache gate before upload
         run: php scripts/verify-infinityfree-bundle.php .
 
+      - name: Install lftp for resilient Explicit FTPS sync
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+
       # InfinityFree Pure-FTPd endpoint: ftpupload.net:21 (Explicit FTPS over TLS, IPv4).
-      # Exclusions preserve live .env and runtime storage on the server and omit dev/test artifacts.
-      - name: Upload verified bundle via Explicit FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+      # Uses lftp instead of SamKirkland/FTP-Deploy-Action because Node 24/OpenSSL 3.5 basic-ftp
+      # crashes on 0-byte files (ERR_SSL_TLSV1_ALERT_DECODE_ERROR) and lacks retries/parallelism.
+      # Two-pass mirror:
+      #   1) vendor/ and public/media/ sync with --ignore-time (size-based) for fast incremental deploys.
+      #   2) App code, views, config, and hashed Vite build assets sync without --ignore-time so every
+      #      code edit ships even when byte size is unchanged.
+      # All excludes protect live .env and runtime storage/ from both upload and --delete.
+      - name: Upload verified bundle via Explicit FTPS (lftp)
         env:
-          NODE_OPTIONS: --dns-result-order=ipv4first
-        with:
-          protocol: ftps
-          port: 21
-          server: ${{ secrets.INFINITYFREE_FTP_SERVER }}
-          username: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
-          password: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
-          server-dir: ${{ secrets.INFINITYFREE_SERVER_DIR }}
-          exclude: |
-            .env
-            .env.*
-            .git*
-            .git/**
-            .github/**
-            .editorconfig
-            AGENTS.md
-            GLOSSARY-MAP.md
-            package.json
-            package-lock.json
-            phpstan.neon
-            phpunit.xml
-            pint.json
-            vite.config.js
-            node_modules/**
-            scripts/**
-            tests/**
-            docs/**
-            storage/logs/**
-            storage/framework/views/*.php
-            storage/framework/cache/data/**
-            storage/framework/sessions/**
-            bootstrap/cache/config.php
-            database/*.sqlite*
+          LFTP_HOST: ${{ secrets.INFINITYFREE_FTP_SERVER }}
+          LFTP_USER: ${{ secrets.INFINITYFREE_FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
+          LFTP_SERVER_DIR: ${{ secrets.INFINITYFREE_SERVER_DIR }}
+          FORCE_FULL_SYNC: ${{ inputs.force_full_sync || false }}
+        run: |
+          set -euo pipefail
+          REMOTE_DIR="${LFTP_SERVER_DIR%/}"
+          REMOTE_DIR="${REMOTE_DIR:-/}"
+          HEAVY_FLAGS="--reverse --delete --no-perms --no-umask --parallel=3 --verbose=1"
+          if [ "${FORCE_FULL_SYNC}" != "true" ]; then
+            HEAVY_FLAGS="${HEAVY_FLAGS} --ignore-time"
+          fi
+
+          lftp --env-password -u "${LFTP_USER}" "ftp://${LFTP_HOST}:21" <<LFTP_SCRIPT
+          set cmd:fail-exit true
+          set dns:order "inet"
+          set ftp:passive-mode true
+          set ftp:ssl-allow true
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ftp:ssl-protect-list true
+          set ssl:verify-certificate true
+          set net:connection-limit 3
+          set net:timeout 30
+          set net:max-retries 10
+          set net:reconnect-interval-base 3
+          set net:reconnect-interval-multiplier 1
+          set xfer:clobber true
+
+          mkdir -pf "${REMOTE_DIR}/vendor"
+          mkdir -pf "${REMOTE_DIR}/public/media"
+          mkdir -pf "${REMOTE_DIR}/storage/logs"
+          mkdir -pf "${REMOTE_DIR}/storage/framework/cache/data"
+          mkdir -pf "${REMOTE_DIR}/storage/framework/sessions"
+          mkdir -pf "${REMOTE_DIR}/storage/framework/views"
+          mkdir -pf "${REMOTE_DIR}/bootstrap/cache"
+
+          mirror ${HEAVY_FLAGS} \
+            --exclude '^\.git' \
+            vendor "${REMOTE_DIR}/vendor"
+
+          mirror ${HEAVY_FLAGS} \
+            --exclude '^\.git' \
+            public/media "${REMOTE_DIR}/public/media"
+
+          mirror --reverse --delete --no-perms --no-umask --parallel=3 --verbose=1 \
+            --exclude '^vendor/' \
+            --exclude '^public/media/' \
+            --exclude '^\.env(\.|$)' \
+            --exclude '^\.git' \
+            --exclude '^\.github/' \
+            --exclude '^\.editorconfig$' \
+            --exclude '^AGENTS\.md$' \
+            --exclude '^GLOSSARY-MAP\.md$' \
+            --exclude '^package\.json$' \
+            --exclude '^package-lock\.json$' \
+            --exclude '^phpstan\.neon$' \
+            --exclude '^phpunit\.xml$' \
+            --exclude '^pint\.json$' \
+            --exclude '^vite\.config\.js$' \
+            --exclude '^node_modules/' \
+            --exclude '^scripts/' \
+            --exclude '^tests/' \
+            --exclude '^docs/' \
+            --exclude '^storage/logs/' \
+            --exclude '^storage/framework/views/.*\.php$' \
+            --exclude '^storage/framework/cache/data/' \
+            --exclude '^storage/framework/sessions/' \
+            --exclude '^bootstrap/cache/config\.php$' \
+            --exclude '^database/.*\.sqlite' \
+            . "${REMOTE_DIR}"
+
+          bye
+          LFTP_SCRIPT
