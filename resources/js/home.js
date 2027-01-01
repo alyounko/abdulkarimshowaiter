@@ -76,9 +76,15 @@ async function fetchArticles() {
         loader.style.display = 'block';
     }
 
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+        ? window.setTimeout(() => controller.abort(), 8000)
+        : null;
+
     try {
         const res = await fetch(`/api/articles?page=${currentPage}`, {
             headers: { Accept: 'application/json' },
+            signal: controller?.signal,
         });
         if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
@@ -138,6 +144,9 @@ async function fetchArticles() {
             btn.textContent = 'حدث خطأ، حاول مجدداً';
         }
     } finally {
+        if (timeoutId !== null) {
+            window.clearTimeout(timeoutId);
+        }
         isLoading = false;
         if (loader) {
             loader.style.display = 'none';

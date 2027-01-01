@@ -597,3 +597,117 @@ it('caches hits, misses, publications, gallery collections, interviews, and edit
     $catalog->invalidate();
     expect($cache->get(CachedArchiveCatalog::VERSION_KEY))->toBe(3);
 });
+
+it('degrades gracefully to the underlying catalog when the cache store throws transiently', function (): void {
+    $failingStore = new class extends ArrayStore
+    {
+        public function get($key): mixed
+        {
+            throw new RuntimeException('Cache database connection busy');
+        }
+
+        public function put($key, $value, $seconds): bool
+        {
+            throw new RuntimeException('Cache database connection busy');
+        }
+    };
+
+    $inner = new class implements ArchiveCatalog
+    {
+        public function homePage(): HomePageView
+        {
+            return new HomePageView(null, 77, 35, [], []);
+        }
+
+        public function authorProfile(): ?AuthorProfileView
+        {
+            return null;
+        }
+
+        public function privacyPolicy(): ?PrivacyPolicyView
+        {
+            return null;
+        }
+
+        public function books(): array
+        {
+            return [];
+        }
+
+        public function diwans(): array
+        {
+            return [];
+        }
+
+        public function publicationBySlug(string $slug): ?PublicationView
+        {
+            return null;
+        }
+
+        public function artworks(): array
+        {
+            return [];
+        }
+
+        public function aiPortraits(): array
+        {
+            return [];
+        }
+
+        public function interviews(): array
+        {
+            return [];
+        }
+
+        public function articles(): array
+        {
+            return [];
+        }
+
+        public function articleBySlug(string $slug): ?ArticleView
+        {
+            return null;
+        }
+
+        public function writingsPage(int $page, int $perPage = 12): WritingsPageView
+        {
+            return new WritingsPageView([], $page, $perPage, 0, false);
+        }
+
+        public function poetryLetters(): array
+        {
+            return [];
+        }
+
+        public function poetryLetterBySlug(string $slug): ?PoetryLetterView
+        {
+            return null;
+        }
+
+        public function editorialEssays(): array
+        {
+            return [];
+        }
+
+        public function editorialEssaysForHub(EditorialEssayHub $hub): array
+        {
+            return [];
+        }
+
+        public function editorialEssayBySlug(string $slug): ?EditorialEssayView
+        {
+            return null;
+        }
+
+        public function sitemapEntries(): array
+        {
+            return [];
+        }
+    };
+
+    $catalog = new CachedArchiveCatalog($inner, new Repository($failingStore));
+
+    expect($catalog->homePage()->artworksCount)->toBe(77)
+        ->and($catalog->writingsPage(1)->page)->toBe(1)
+        ->and($catalog->articleBySlug('missing'))->toBeNull();
+});

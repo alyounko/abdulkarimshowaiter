@@ -214,6 +214,7 @@ export function initGlobalSearch() {
         }
         abortController = new AbortController();
         const { signal } = abortController;
+        const timeoutId = window.setTimeout(() => abortController?.abort('timeout'), 8000);
 
         try {
             const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
@@ -232,10 +233,16 @@ export function initGlobalSearch() {
                 renderResults(results, data, query);
             }
         } catch (error) {
+            if (signal.reason === 'timeout') {
+                renderStatusMessage(results, 'استغرق البحث وقتاً أطول من المعتاد. حاول مرة أخرى.');
+                return;
+            }
             if (error instanceof DOMException && error.name === 'AbortError') {
                 return;
             }
             renderStatusMessage(results, 'تعذّر إتمام البحث الآن. حاول مرة أخرى.');
+        } finally {
+            window.clearTimeout(timeoutId);
         }
     };
 

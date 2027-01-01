@@ -199,16 +199,26 @@ function initViewSwitcher() {
         const syncUrl = new URL(window.location.href);
         syncUrl.searchParams.set('view', mode);
 
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? window.setTimeout(() => controller.abort(), 4000) : null;
+
         fetch(syncUrl.toString(), {
             method: 'GET',
             credentials: 'same-origin',
+            signal: controller?.signal,
             headers: {
                 'X-View-Mode-Sync': '1',
                 'X-Requested-With': 'XMLHttpRequest',
             },
-        }).catch(() => {
-            // Silent fallback: client-side class + localStorage already applied
-        });
+        })
+            .catch(() => {
+                // Silent fallback: client-side class + localStorage already applied
+            })
+            .finally(() => {
+                if (timeoutId !== null) {
+                    window.clearTimeout(timeoutId);
+                }
+            });
     };
 
     const applyViewInstantly = (targetView) => {

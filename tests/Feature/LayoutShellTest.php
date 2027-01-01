@@ -33,7 +33,11 @@ it('renders the navbar with canonical archive and inquiry routes', function (): 
         ->assertSee('href="/contact"', false)
         ->assertSee('href="/privacy"', false)
         ->assertSee('id="globalSearchInput"', false)
-        ->assertSee('<script type="speculationrules">', false);
+        ->assertSee('<script type="speculationrules">', false)
+        ->assertSee('"prefetch":', false)
+        ->assertSee('"eagerness": "conservative"', false)
+        ->assertDontSee('"prerender":', false)
+        ->assertDontSee('blocking="render"', false);
 
     // AI Portraits is a subpage linked from the homepage showcase, not a top-level navbar link
     preg_match('/<nav\b[^>]*>[\s\S]*?<\/nav>/', (string) $response->getContent(), $navMatch);
@@ -56,11 +60,17 @@ it('renders the footer and view-switcher controls', function (): void {
         ->assertSee('عرض سطح المكتب', false);
 });
 
-it('configures MariaDB and MySQL connections for InnoDB utf8mb4 strict portability', function (): void {
+it('configures MariaDB and MySQL connections for InnoDB utf8mb4 strict portability and explicit timeouts', function (): void {
     foreach (['mariadb', 'mysql'] as $connection) {
         expect(config("database.connections.{$connection}.engine"))->toBe('InnoDB');
         expect(config("database.connections.{$connection}.charset"))->toBe('utf8mb4');
         expect(config("database.connections.{$connection}.collation"))->toBe('utf8mb4_unicode_ci');
         expect(config("database.connections.{$connection}.strict"))->toBeTrue();
+
+        if (extension_loaded('pdo_mysql')) {
+            expect(config("database.connections.{$connection}.options.".PDO::ATTR_TIMEOUT))->toBeInt()->toBeGreaterThan(0);
+        }
     }
+
+    expect(config('mail.mailers.smtp.timeout'))->toBeInt()->toBeGreaterThan(0);
 });

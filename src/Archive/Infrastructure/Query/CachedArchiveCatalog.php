@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Src\Archive\Infrastructure\Query;
 
+use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Src\Archive\Application\ArchiveCatalog;
 use Src\Archive\Application\ArticleSummaryView;
@@ -22,8 +23,9 @@ use Src\Archive\Application\PublicationView;
 use Src\Archive\Application\SitemapEntryView;
 use Src\Archive\Application\WritingsPageView;
 use Src\Archive\Domain\EditorialEssay\EditorialEssayHub;
+use Throwable;
 
-final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, ArchiveCatalog
+final class CachedArchiveCatalog implements ArchiveCacheInvalidator, ArchiveCatalog
 {
     public const VERSION_KEY = 'archive.cache_version';
 
@@ -34,29 +36,28 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
 
     private const TTL_SECONDS = 3600;
 
+    private ?int $resolvedVersion = null;
+
     public function __construct(
-        private ArchiveCatalog $inner,
-        private CacheRepository $cache,
+        private readonly ArchiveCatalog $inner,
+        private readonly CacheRepository $cache,
     ) {}
 
     public function homePage(): HomePageView
     {
-        /** @var HomePageView $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('home_page'),
-            self::TTL_SECONDS,
+        return $this->rememberSafely(
+            'home_page',
             fn (): HomePageView => $this->inner->homePage(),
+            static fn (mixed $value): bool => $value instanceof HomePageView,
         );
-
-        return $cached;
     }
 
     public function authorProfile(): ?AuthorProfileView
     {
-        $cached = $this->cache->remember(
-            $this->versionedKey('author_profile'),
-            self::TTL_SECONDS,
+        $cached = $this->rememberSafely(
+            'author_profile',
             fn (): AuthorProfileView|string => $this->inner->authorProfile() ?? self::NOT_FOUND_SENTINEL,
+            static fn (mixed $value): bool => $value instanceof AuthorProfileView || $value === self::NOT_FOUND_SENTINEL,
         );
 
         return $cached instanceof AuthorProfileView ? $cached : null;
@@ -64,10 +65,10 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
 
     public function privacyPolicy(): ?PrivacyPolicyView
     {
-        $cached = $this->cache->remember(
-            $this->versionedKey('privacy_policy'),
-            self::TTL_SECONDS,
+        $cached = $this->rememberSafely(
+            'privacy_policy',
             fn (): PrivacyPolicyView|string => $this->inner->privacyPolicy() ?? self::NOT_FOUND_SENTINEL,
+            static fn (mixed $value): bool => $value instanceof PrivacyPolicyView || $value === self::NOT_FOUND_SENTINEL,
         );
 
         return $cached instanceof PrivacyPolicyView ? $cached : null;
@@ -75,44 +76,31 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
 
     public function books(): array
     {
-        /** @var list<PublicationView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('publications.books'),
-            self::TTL_SECONDS,
+        /** @var list<PublicationView> */
+        return $this->rememberSafely(
+            'publications.books',
             fn (): array => $this->inner->books(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     public function diwans(): array
     {
-        /** @var list<PublicationView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('publications.diwans'),
-            self::TTL_SECONDS,
+        /** @var list<PublicationView> */
+        return $this->rememberSafely(
+            'publications.diwans',
             fn (): array => $this->inner->diwans(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     public function publicationBySlug(string $slug): ?PublicationView
     {
-        $key = $this->versionedKey('publications.slug.'.hash('sha256', $slug));
-        $cached = $this->cache->get($key);
-
-        if ($cached instanceof PublicationView) {
-            return $cached;
-        }
-
-        // Do not cache unknown-slug misses to prevent unbounded cache key flooding.
-        $publication = $this->inner->publicationBySlug($slug);
-        if ($publication !== null) {
-            $this->cache->put($key, $publication, self::TTL_SECONDS);
-        }
-
-        return $publication;
+        return $this->getOrPutFoundSafely(
+            'publications.slug.'.hash('sha256', $slug),
+            fn (): ?PublicationView => $this->inner->publicationBySlug($slug),
+            static fn (mixed $value): bool => $value instanceof PublicationView,
+        );
     }
 
     /**
@@ -120,14 +108,12 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function artworks(): array
     {
-        /** @var list<GalleryItemView> $items */
-        $items = $this->cache->remember(
-            $this->versionedKey('gallery.artworks'),
-            self::TTL_SECONDS,
+        /** @var list<GalleryItemView> */
+        return $this->rememberSafely(
+            'gallery.artworks',
             fn (): array => $this->inner->artworks(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $items;
     }
 
     /**
@@ -135,14 +121,12 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function aiPortraits(): array
     {
-        /** @var list<GalleryItemView> $items */
-        $items = $this->cache->remember(
-            $this->versionedKey('gallery.ai_portraits'),
-            self::TTL_SECONDS,
+        /** @var list<GalleryItemView> */
+        return $this->rememberSafely(
+            'gallery.ai_portraits',
             fn (): array => $this->inner->aiPortraits(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $items;
     }
 
     /**
@@ -150,14 +134,12 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function interviews(): array
     {
-        /** @var list<InterviewView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('interviews'),
-            self::TTL_SECONDS,
+        /** @var list<InterviewView> */
+        return $this->rememberSafely(
+            'interviews',
             fn (): array => $this->inner->interviews(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     /**
@@ -165,48 +147,46 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function articles(): array
     {
-        /** @var list<ArticleSummaryView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('articles.index'),
-            self::TTL_SECONDS,
+        /** @var list<ArticleSummaryView> */
+        return $this->rememberSafely(
+            'articles.index',
             fn (): array => $this->inner->articles(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     public function articleBySlug(string $slug): ?ArticleView
     {
-        $key = $this->versionedKey('articles.slug.'.hash('sha256', $slug));
-        $cached = $this->cache->get($key);
-
-        if ($cached instanceof ArticleView) {
-            return $cached;
-        }
-
-        // Do not cache unknown-slug misses to prevent unbounded cache key flooding.
-        $article = $this->inner->articleBySlug($slug);
-        if ($article !== null) {
-            $this->cache->put($key, $article, self::TTL_SECONDS);
-        }
-
-        return $article;
+        return $this->getOrPutFoundSafely(
+            'articles.slug.'.hash('sha256', $slug),
+            fn (): ?ArticleView => $this->inner->articleBySlug($slug),
+            static fn (mixed $value): bool => $value instanceof ArticleView,
+        );
     }
 
     public function writingsPage(int $page, int $perPage = 12): WritingsPageView
     {
         $normalizedPage = max(1, $page);
         $normalizedPerPage = max(1, $perPage);
-        $key = $this->versionedKey(sprintf('writings.p%d.n%d', $normalizedPage, $normalizedPerPage));
+        $suffix = sprintf('writings.p%d.n%d', $normalizedPage, $normalizedPerPage);
 
-        $cached = $this->cache->get($key);
-        if ($cached instanceof WritingsPageView) {
-            return $cached;
+        try {
+            $key = $this->versionedKey($suffix);
+            $cached = $this->cache->get($key);
+            if ($cached instanceof WritingsPageView) {
+                return $cached;
+            }
+        } catch (Throwable) {
+            return $this->inner->writingsPage($normalizedPage, $normalizedPerPage);
         }
 
         $result = $this->inner->writingsPage($normalizedPage, $normalizedPerPage);
         if ($result->items !== [] || $normalizedPage === 1) {
-            $this->cache->put($key, $result, self::TTL_SECONDS);
+            try {
+                $this->cache->put($key, $result, self::TTL_SECONDS);
+            } catch (Throwable) {
+                // Degrade gracefully if cache store is transiently locked or unavailable.
+            }
         }
 
         return $result;
@@ -217,31 +197,21 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function poetryLetters(): array
     {
-        /** @var list<PoetryLetterSummaryView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('poetry_letters'),
-            self::TTL_SECONDS,
+        /** @var list<PoetryLetterSummaryView> */
+        return $this->rememberSafely(
+            'poetry_letters',
             fn (): array => $this->inner->poetryLetters(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     public function poetryLetterBySlug(string $slug): ?PoetryLetterView
     {
-        $key = $this->versionedKey('poetry_letters.slug.'.hash('sha256', $slug));
-        $cached = $this->cache->get($key);
-
-        if ($cached instanceof PoetryLetterView) {
-            return $cached;
-        }
-
-        $letter = $this->inner->poetryLetterBySlug($slug);
-        if ($letter !== null) {
-            $this->cache->put($key, $letter, self::TTL_SECONDS);
-        }
-
-        return $letter;
+        return $this->getOrPutFoundSafely(
+            'poetry_letters.slug.'.hash('sha256', $slug),
+            fn (): ?PoetryLetterView => $this->inner->poetryLetterBySlug($slug),
+            static fn (mixed $value): bool => $value instanceof PoetryLetterView,
+        );
     }
 
     /**
@@ -249,14 +219,12 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function editorialEssays(): array
     {
-        /** @var list<EditorialEssaySummaryView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('editorial_essays.all'),
-            self::TTL_SECONDS,
+        /** @var list<EditorialEssaySummaryView> */
+        return $this->rememberSafely(
+            'editorial_essays.all',
             fn (): array => $this->inner->editorialEssays(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     /**
@@ -264,32 +232,21 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function editorialEssaysForHub(EditorialEssayHub $hub): array
     {
-        /** @var list<EditorialEssaySummaryView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('editorial_essays.hub.'.$hub->value),
-            self::TTL_SECONDS,
+        /** @var list<EditorialEssaySummaryView> */
+        return $this->rememberSafely(
+            'editorial_essays.hub.'.$hub->value,
             fn (): array => $this->inner->editorialEssaysForHub($hub),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     public function editorialEssayBySlug(string $slug): ?EditorialEssayView
     {
-        $key = $this->versionedKey('editorial_essays.slug.'.hash('sha256', $slug));
-        $cached = $this->cache->get($key);
-
-        if ($cached instanceof EditorialEssayView) {
-            return $cached;
-        }
-
-        // Do not cache unknown-slug misses to prevent unbounded cache key flooding.
-        $essay = $this->inner->editorialEssayBySlug($slug);
-        if ($essay !== null) {
-            $this->cache->put($key, $essay, self::TTL_SECONDS);
-        }
-
-        return $essay;
+        return $this->getOrPutFoundSafely(
+            'editorial_essays.slug.'.hash('sha256', $slug),
+            fn (): ?EditorialEssayView => $this->inner->editorialEssayBySlug($slug),
+            static fn (mixed $value): bool => $value instanceof EditorialEssayView,
+        );
     }
 
     /**
@@ -297,21 +254,86 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
      */
     public function sitemapEntries(): array
     {
-        /** @var list<SitemapEntryView> $cached */
-        $cached = $this->cache->remember(
-            $this->versionedKey('sitemap_entries'),
-            self::TTL_SECONDS,
+        /** @var list<SitemapEntryView> */
+        return $this->rememberSafely(
+            'sitemap_entries',
             fn (): array => $this->inner->sitemapEntries(),
+            static fn (mixed $value): bool => is_array($value),
         );
-
-        return $cached;
     }
 
     public function invalidate(): void
     {
         // Bump a single monotonic version key so invalidation works without cache tags across database/array stores.
-        $current = $this->currentVersion();
-        $this->cache->forever(self::VERSION_KEY, $current + 1);
+        $this->resolvedVersion = null;
+        $next = $this->currentVersion() + 1;
+        $this->cache->forever(self::VERSION_KEY, $next);
+        $this->resolvedVersion = $next;
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $resolver
+     * @param  Closure(mixed): bool  $isValid
+     * @return T
+     */
+    private function rememberSafely(string $suffix, Closure $resolver, Closure $isValid): mixed
+    {
+        try {
+            $key = $this->versionedKey($suffix);
+            $cached = $this->cache->get($key);
+            if ($isValid($cached)) {
+                /** @var T $cached */
+                return $cached;
+            }
+        } catch (Throwable) {
+            return $resolver();
+        }
+
+        $value = $resolver();
+
+        try {
+            $this->cache->put($key, $value, self::TTL_SECONDS);
+        } catch (Throwable) {
+            // Serve freshly queried value cleanly if cache write fails under transient load.
+        }
+
+        return $value;
+    }
+
+    /**
+     * Cache only non-null hits so unknown-slug probes never flood the cache store.
+     *
+     * @template T of object
+     *
+     * @param  Closure(): ?T  $resolver
+     * @param  Closure(mixed): bool  $isValid
+     * @return ?T
+     */
+    private function getOrPutFoundSafely(string $suffix, Closure $resolver, Closure $isValid): ?object
+    {
+        try {
+            $key = $this->versionedKey($suffix);
+            $cached = $this->cache->get($key);
+            if ($isValid($cached)) {
+                /** @var T $cached */
+                return $cached;
+            }
+        } catch (Throwable) {
+            return $resolver();
+        }
+
+        $resolved = $resolver();
+        if ($resolved !== null) {
+            try {
+                $this->cache->put($key, $resolved, self::TTL_SECONDS);
+            } catch (Throwable) {
+                // Degrade gracefully when cache store is transiently unavailable.
+            }
+        }
+
+        return $resolved;
     }
 
     private function versionedKey(string $suffix): string
@@ -321,8 +343,13 @@ final readonly class CachedArchiveCatalog implements ArchiveCacheInvalidator, Ar
 
     private function currentVersion(): int
     {
-        $raw = $this->cache->get(self::VERSION_KEY, 1);
+        if ($this->resolvedVersion !== null) {
+            return $this->resolvedVersion;
+        }
 
-        return is_int($raw) && $raw >= 1 ? $raw : 1;
+        $raw = $this->cache->get(self::VERSION_KEY, 1);
+        $this->resolvedVersion = is_int($raw) && $raw >= 1 ? $raw : 1;
+
+        return $this->resolvedVersion;
     }
 }

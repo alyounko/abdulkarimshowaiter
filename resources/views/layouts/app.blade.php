@@ -55,7 +55,6 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="expect" href="#siteNavbar" blocking="render">
     @stack('styles')
     @stack('structured_data')
 </head>
@@ -74,7 +73,7 @@
 
     <script type="speculationrules">
     {
-        "prerender": [
+        "prefetch": [
             {
                 "where": {
                     "and": [
@@ -89,7 +88,7 @@
                         { "not": { "selector_matches": "[data-pdf-download]" } }
                     ]
                 },
-                "eagerness": "moderate"
+                "eagerness": "conservative"
             }
         ]
     }

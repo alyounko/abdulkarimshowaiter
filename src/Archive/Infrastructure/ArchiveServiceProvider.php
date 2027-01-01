@@ -95,7 +95,7 @@ final class ArchiveServiceProvider extends ServiceProvider
         $this->app->bind(LegacyDatabaseReader::class, SqliteLegacyDatabaseReader::class);
         $this->app->bind(ContentFilesWriter::class, FilesystemContentFilesWriter::class);
 
-        $this->app->singleton(CachedArchiveCatalog::class, static function (Application $app): CachedArchiveCatalog {
+        $this->app->scoped(CachedArchiveCatalog::class, static function (Application $app): CachedArchiveCatalog {
             /** @var EloquentArchiveCatalog $inner */
             $inner = $app->make(EloquentArchiveCatalog::class);
             /** @var CacheFactory $cacheFactory */
