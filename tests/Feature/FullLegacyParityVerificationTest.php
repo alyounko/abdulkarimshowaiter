@@ -388,7 +388,13 @@ describe('Full Legacy Parity Verification against Characterization Baseline', fu
                 if (
                     str_starts_with($hrefPath, '/media/')
                     || str_starts_with($hrefPath, '/build/')
-                    || $hrefPath === '/favicon.svg'
+                    || in_array($hrefPath, [
+                        '/favicon.ico',
+                        '/favicon-48x48.png',
+                        '/favicon-192x192.png',
+                        '/favicon.svg',
+                        '/apple-touch-icon.png',
+                    ], true)
                 ) {
                     expect(is_file(public_path(ltrim($hrefPath, '/'))))
                         ->toBeTrue("Broken static asset link {$hrefPath} referenced on {$normalizedPath}");

@@ -422,7 +422,7 @@ final readonly class EloquentArchiveCatalog implements ArchiveCatalog
             ->get(['slug', 'cover_path']);
 
         foreach ($publications as $publication) {
-            $coverImages = is_string($publication->cover_path) && $publication->cover_path !== ''
+            $coverImages = $publication->cover_path !== ''
                 ? [$publication->cover_path]
                 : [];
 
